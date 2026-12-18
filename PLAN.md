@@ -149,6 +149,8 @@ Restricted values must not produce Lua errors or false missing-buff warnings.
 
 ### Phase 5 — Secure casting (0.4.0)
 
+- [x] Plan class casts for uniform assignments with a known Greater Blessing.
+      Use individual normal blessings for singletons, overrides and fallback.
 - [ ] Prototype secure, user-triggered player and class buttons and keybindings.
 - [ ] Support normal blessings when Greater Blessings are unknown. Validate
       spell and target selection against the live client.

@@ -5,7 +5,7 @@ local function readable(value)
     if not issecretvalue(value) then return value end
 end
 
-local function availability(member)
+function addon.UnitUnavailable(member)
     local unit = member.unit
     if not unit then return "unknown" end
     if readable(UnitIsConnected(unit)) == false then return "offline" end
@@ -128,7 +128,7 @@ function addon.TrackBuffs(view, now, cache)
                 if spell then blessingResult = demoObservation(view.buffs[member.id], spell, "blessing", now) end
                 if aura then auraResult = demoObservation(view.auraBuff, aura, "aura", now) end
             elseif spell or aura then
-                local unavailable = availability(member)
+                local unavailable = addon.UnitUnavailable(member)
                 local found, complete, uncertainAura = {}, false, false
                 if not unavailable then found, complete, uncertainAura = scan(member, spell, aura, restricted) end
                 local absence = unavailable or (complete and "missing" or "unknown")
