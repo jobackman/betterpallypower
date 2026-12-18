@@ -1,0 +1,26 @@
+local command = SlashCmdList.BETTERPALLYPOWER
+
+test("Auto Assign previews changes without editing; cancel and apply stay in demo", function()
+    command("demo")
+    local frame = BetterPallyPowerFrame
+    local cell = frame.rows[1].cells[8]
+    assert(not cell.value and frame.headers[8].warning:IsShown())
+    frame.auto:Click()
+    assert(frame.plan and frame.apply:IsShown() and frame.cancel:IsShown())
+    assertEquals("WISDOM", cell.value)
+    assert(cell.proposal:IsShown() and not frame.headers[8].warning:IsShown())
+    cell:Click("RightButton")
+    assertEquals("WISDOM", cell.value)
+    frame.cancel:Click()
+    assert(not frame.plan and not cell.value and not cell.proposal:IsShown())
+    frame.auto:Click()
+    frame.apply:Click()
+    assert(not frame.plan and not cell.proposal:IsShown() and frame.auto:IsShown())
+    assertEquals("WISDOM", cell.value)
+    assert(not frame.rows[4].aura.warning:IsShown())
+    assert(frame.info:GetText():find("overrides: 2"))
+    frame:Hide()
+    command("demo")
+    assert(not cell.value)
+    frame:Hide()
+end)

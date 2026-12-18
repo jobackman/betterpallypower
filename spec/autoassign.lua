@@ -37,6 +37,15 @@ test("scarce spells are covered by moving a flexible paladin; auras reset per su
     assert(#addon.PlanAssignments(view, caps).edits == 0)
 end)
 
+test("offline rows are untouched but do not count as coverage", function()
+    local view, caps = fixture()
+    view.assignments.B = { classes = { WARRIOR = "MIGHT" }, aura = "DEVOTION" }
+    caps.B, caps.C = false, nil
+    local plan = addon.PlanAssignments(view, caps)
+    assert(not plan.changes.B and plan.assignments.A.classes.WARRIOR == "MIGHT")
+    assert(plan.assignments.A.aura == "DEVOTION")
+end)
+
 test("auto assignment respects overrides, locked spells, absent classes and unknown groups", function()
     local view, caps = fixture()
     view.assignments.B = { classes = { MAGE = "KINGS" }, overrides = { Tank = "MIGHT" }, aura = "DEVOTION" }

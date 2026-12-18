@@ -175,10 +175,14 @@ function addon.UpdateTransport()
     end)
 end
 
+function addon.EditBusy()
+    return GetTime() < nextSend or (session and session.jobs[1] and session.jobs[1].messages)
+end
+
 -- Interactive edits need an immediate result. Do not retry stale edits or
 -- apply them locally if the client refused to send.
 function addon.TransmitEdit(message)
-    if GetTime() < nextSend or (session and session.jobs[1] and session.jobs[1].messages) then
+    if addon.EditBusy() then
         return false, "busy syncing, try again shortly"
     end
     return transmit(message)

@@ -166,7 +166,10 @@ change protected attributes in combat or present a stale action as a new one.
 
 - [x] Plan class priorities and subgroup auras using distinct known spells,
       preserving locked rows, overrides and absent classes.
-- [ ] Preview and apply automatic assignments.
+- [x] Preview the proposed matrix with gold change markers and explicit
+      clears. Pace confirmed edits through the active adapter, stopping on
+      combat, changed inputs, cancellation or failure.
+- [ ] Verify Auto Assign with a mixed live raid and incomplete reports.
 - [ ] Add reusable presets.
 - [x] Open settings from the assignment footer and toggle them directly on
       minimap right-click. Manage minimap visibility and reset from settings.

@@ -74,6 +74,11 @@ function addon.ReportedBlessings(id)
     return peer and peer.blessings
 end
 
+function addon.ReportedAuras(id)
+    local peer = peers[id]
+    return peer and peer.auras
+end
+
 local function isFree(paladin)
     if paladin.isPlayer then
         local pp = addon.Partner()

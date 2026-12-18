@@ -244,3 +244,46 @@ test("only our live row resumes on a quick reload with the same group", function
     relog(saved)
     assert(not addon.live.assignments.P1)
 end)
+
+test("auto edits use reports, respect throttling and stop on stale previews or combat", function()
+    local oldCombat, oldOnline = InCombatLockdown, UnitIsConnected
+    local savedRows = addon.live.assignments
+    addon.live.assignments = {}
+    local combat = false
+    function InCombatLockdown() return combat end
+    function UnitIsConnected() return true end
+    local function incoming(message)
+        frame:fire("CHAT_MSG_ADDON", "PLPWR", message, "PARTY", units.party1.name)
+    end
+    sent = {}
+    incoming("FREEASSIGN YES")
+    local incomplete = assert(addon.AutoPreview())
+    assert(incomplete.missing == 1 and not incomplete.changes.P3)
+    incoming("SELF nnnn10nnnnnn@nnnnnnnnn")
+    incoming("ASELF nnnn10nnnnnnnn@0")
+    assert(addon.ApplyAutoStep(incomplete) == nil and #sent == 0)
+    local plan = assert(addon.AutoPreview())
+    assert(plan.assignments.P3.classes.PALADIN == "KINGS" and plan.assignments.P3.aura == "CONCENTRATION")
+    assert(#sent == 0 and not addon.live.assignments.P3.aura)
+    combat = true
+    assert(addon.ApplyAutoStep(plan) == nil and #sent == 0)
+    combat = false
+    assert(addon.ApplyAutoStep(plan) == false and #sent == 1)
+    assert(addon.ApplyAutoStep(plan) == false and #sent == 1)
+    incoming("FREEASSIGN NO")
+    advance(.3)
+    assert(addon.ApplyAutoStep(plan) == nil and #sent == 1)
+    incoming("FREEASSIGN YES")
+    plan = assert(addon.AutoPreview())
+    incoming("ASELF nnnn10nnnnnnnn@3")
+    assert(addon.ApplyAutoStep(plan) == nil and #sent == 1)
+    plan = assert(addon.AutoPreview())
+    for i = 1, #plan.edits do
+        assert(addon.ApplyAutoStep(plan) == (i == #plan.edits))
+        advance(.3)
+    end
+    assert(addon.live.assignments.P3.classes.PALADIN == "KINGS")
+    assert(not addon.AutoPreview())
+    addon.live.assignments = savedRows
+    InCombatLockdown, UnitIsConnected = oldCombat, oldOnline
+end)

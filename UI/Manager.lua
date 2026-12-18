@@ -42,8 +42,24 @@ end
 local function spellCell(cell, key, detail)
     local row = cell:GetParent()
     cell.caster, cell.roster = row.caster, row.roster
-    cell.value, cell.locked = key, row.locked
-    if row.locked then
+    cell.value, cell.locked = key, panel.plan or row.locked
+    local changes = panel.plan and panel.plan.changes[row.caster]
+    local change = changes and changes[cell.key]
+    if change then
+        local _, old = UI.Spell(change.old)
+        detail = detail .. "\n\n|cffffd100" .. (key and "Replaces: " or "Clears: ") .. old .. "|r"
+        if not cell.proposal then
+            local glow = cell:CreateTexture(nil, "BACKGROUND", nil, -1)
+            glow:SetPoint("CENTER")
+            glow:SetSize(38, 38)
+            glow:SetColorTexture(1, .77, .12, .9)
+            cell.proposal = glow
+        end
+    end
+    if cell.proposal then cell.proposal:SetShown(change ~= nil) end
+    if panel.plan then
+        detail = detail .. "\nAuto Assign preview"
+    elseif row.locked then
         detail = detail .. "\n\n|cffaaaaaaRead only: " .. row.locked .. "|r"
     else
         detail = detail .. "\n\n|cffffd100Click to choose" ..
@@ -52,11 +68,14 @@ local function spellCell(cell, key, detail)
     local texture, name = UI.Spell(key)
     cell.tip, cell.detail = name, detail
     cell.icon:SetTexture(texture)
-    cell.edge:SetShown(texture ~= nil)
+    cell.edge:SetShown(texture ~= nil or change ~= nil)
     if not texture and not cell.empty then
         cell.empty = UI.Label(cell, "GameFontDisable", "CENTER", 0, 0, "-")
     end
-    if cell.empty then cell.empty:SetShown(not texture) end
+    if cell.empty then
+        cell.empty:SetText(change and "|cffff7777X|r" or "-")
+        cell.empty:SetShown(not texture)
+    end
 end
 
 local roles = { TANK = "Tank", HEALER = "Healer", DAMAGER = "Damage" }
@@ -137,6 +156,12 @@ end
 
 local function refresh(frame)
     local view = addon.View()
+    local plan = frame.plan
+    if plan and (plan.roster ~= view.roster or plan.demo ~= view.demo) then
+        addon.Print(("Auto Assign stopped: roster changed (%d applied)."):format(plan.done))
+        frame.plan, plan = nil, nil
+    end
+    if plan then view = plan end
     local roster = view.roster
     local count = #roster.paladins
     local visible = math.min(count, maxRows)
@@ -148,7 +173,16 @@ local function refresh(frame)
         count, count == 1 and "paladin" or "paladins"))
     local mode = view.demo and "Demo raid" or addon.Partner() and "PallyPower"
         or addon.LocalOnly() and "Local only" or addon.SendBlock() and "Receive only" or "Group sync"
+    if plan then
+        mode = (view.demo and "Demo" or "Auto Assign") .. (plan.applying and " — Applying" or " — Preview")
+    end
     frame.mode:SetText(mode)
+    frame.auto:SetShown(not plan)
+    frame.settings:SetShown(not plan)
+    frame.refresh:SetShown(not plan)
+    frame.preview:SetShown(not plan)
+    frame.apply:SetShown(plan ~= nil)
+    frame.cancel:SetShown(plan ~= nil)
     frame.preview:SetText(view.demo and "Exit Demo" or "Demo")
     frame.canRefresh = not view.demo and roster.kind ~= "solo" and
         (addon.Partner() ~= nil or not addon.SendBlock())
@@ -167,7 +201,7 @@ local function refresh(frame)
         local missing = count > 0 and warnings.missing[class] or nil
         header.detail = warn(header, header.detail, "No blessing assigned",
             missing and ("%d of %d: %s"):format(#missing, counts[class], table.concat(missing, ", ")))
-        if counts[class] then header.detail = header.detail .. "\nClick to manage player overrides." end
+        if counts[class] and not plan then header.detail = header.detail .. "\nClick to manage player overrides." end
     end
     for _, paladin in ipairs(roster.paladins) do
         local assignment = view.assignments[paladin.id]
@@ -185,9 +219,40 @@ local function refresh(frame)
     frame.empty:SetShown(count == 0)
     local status = ("Player overrides: %d"):format(overrides)
     if count > maxRows then
-        status = status .. ("   |   Scroll: %d-%d of %d"):format(frame.offset + 1, frame.offset + visible, count)
+        status = status .. ("   |   Rows %d-%d/%d"):format(frame.offset + 1, frame.offset + visible, count)
+    end
+    if plan then
+        frame.apply:SetEnabled(not plan.applying)
+        frame.cancel:SetText(plan.applying and "Stop" or "Cancel")
+        frame.apply:SetText(plan.applying and ("%d / %d"):format(plan.done, #plan.edits) or "Apply")
+        status = ("%d changes in gold  •  X = clear"):format(#plan.edits)
+        if plan.missing > 0 then status = status .. ("  •  %d missing reports"):format(plan.missing) end
     end
     frame.info:SetText(status)
+end
+
+local function cancel(frame)
+    local plan = frame.plan
+    frame.plan = nil
+    if plan and plan.applying then
+        addon.Print(("Auto Assign stopped. %d of %d changes applied."):format(plan.done, #plan.edits))
+    end
+end
+
+local function apply(frame, plan)
+    if not plan or frame.plan ~= plan then return end
+    plan.applying = true
+    local finished, reason = addon.ApplyAutoStep(plan)
+    if finished == false then
+        C_Timer.After(.3, function() apply(frame, plan) end)
+    elseif finished then
+        frame.plan = nil
+        addon.Print(("Applied %d changes%s."):format(plan.done, plan.demo and " in demo only" or ""))
+    else
+        cancel(frame)
+        addon.Print(reason)
+    end
+    UI.Refresh()
 end
 
 local function create()
@@ -210,7 +275,7 @@ local function create()
         header.class = class
         header.warning = UI.WarningBadge(header)
         header.tip = LOCALIZED_CLASS_NAMES_MALE[class]
-        header:SetScript("OnClick", UI.ChooseTarget)
+        header:SetScript("OnClick", function(self) if not frame.plan then UI.ChooseTarget(self) end end)
         header:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
         header.count = UI.Label(header, "NumberFontNormal", "BOTTOMRIGHT", 3, -2)
         frame.headers[i] = header
@@ -223,7 +288,24 @@ local function create()
     frame.refresh:SetPoint("RIGHT", frame.preview, "LEFT", -5, 0)
     frame.settings = UI.Button(frame, 100, "Settings", UI.OpenSettings)
     frame.settings:SetPoint("RIGHT", frame.refresh, "LEFT", -5, 0)
+    frame.auto = UI.Button(frame, 108, "Auto Assign", function()
+        GameTooltip:Hide()
+        UI.CloseMenu()
+        local plan, reason = addon.AutoPreview()
+        if not plan then return addon.Print(reason) end
+        frame.plan = plan
+        refresh(frame)
+    end)
+    frame.auto:SetPoint("RIGHT", frame.settings, "LEFT", -5, 0)
+    frame.auto.tip = "Preview automatic assignments"
+    frame.auto.detail = "Use known spells for editable paladins. Keeps player overrides. Refresh first to request spell reports."
+    UI.Hover(frame.auto)
+    frame.cancel = UI.Button(frame, 100, "Cancel", function() cancel(frame); refresh(frame) end)
+    frame.cancel:SetPoint("BOTTOMRIGHT", -11, 8)
+    frame.apply = UI.Button(frame, 100, "Apply", function() apply(frame, frame.plan) end)
+    frame.apply:SetPoint("RIGHT", frame.cancel, "LEFT", -5, 0)
     frame:HookScript("OnHide", function()
+        cancel(frame)
         UI.CloseMenu()
         addon.ExitDemo()
     end)

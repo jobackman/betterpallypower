@@ -57,7 +57,7 @@ function addon.PlanAssignments(view, capabilities)
     local roster = view.roster
     local plan = { roster = roster, assignments = {}, changes = {}, edits = {}, before = {},
         capabilities = capabilities, demo = view.demo }
-    local groups, classes = {}, {}
+    local groups, classes, online = {}, {}, {}
     for _, member in ipairs(roster.members) do
         classes[member.class] = classes[member.class] or {}
         table.insert(classes[member.class], member)
@@ -67,9 +67,12 @@ function addon.PlanAssignments(view, capabilities)
         plan.assignments[p.id] = rowCopy(view.assignments[p.id])
         local group = p.subgroup
         if roster.kind ~= "raid" then group = 1 end
-        if group then
-            groups[group] = groups[group] or {}
-            table.insert(groups[group], p)
+        if capabilities[p.id] ~= false then
+            online[#online + 1] = p
+            if group then
+                groups[group] = groups[group] or {}
+                table.insert(groups[group], p)
+            end
         end
     end
 
@@ -130,10 +133,108 @@ function addon.PlanAssignments(view, capabilities)
     end
 
     for _, class in ipairs(addon.classes) do
-        if classes[class] then distribute(class, priorities[class], roster.paladins, classes[class]) end
+        if classes[class] then distribute(class, priorities[class], online, classes[class]) end
     end
     for i = 1, 8 do
         if groups[i] then distribute("AURA", auras, groups[i]) end
     end
     return plan
+end
+
+local function known(choices, spells, demo)
+    if not demo and not spells then return end
+    local result = {}
+    for _, key in ipairs(choices) do
+        local skill = spells and spells[key]
+        if demo or (skill and skill.rank > 0) then result[key] = true end
+    end
+    return result
+end
+
+local function capabilities(view)
+    local result, missing, editable = {}, 0, 0
+    for _, p in ipairs(view.roster.paladins) do
+        local online = view.demo or p.isPlayer or (p.unit and UnitIsConnected(p.unit))
+        -- nil = fixed row; false = offline, so don't count its coverage.
+        if not issecretvalue(online) and online == false then
+            result[p.id] = false
+        elseif not issecretvalue(online) and online and (view.demo or not addon.EditBlock(p)) then
+            editable = editable + 1
+            local blessings, auraSkills
+            if p.isPlayer then
+                blessings, auraSkills = view.spells, view.spells
+            elseif not view.demo then
+                blessings, auraSkills = addon.ReportedBlessings(p.id), addon.ReportedAuras(p.id)
+                if not blessings or not auraSkills then missing = missing + 1 end
+            end
+            result[p.id] = {
+                blessings = known(addon.AssignmentChoices("ALL", p.id), blessings, view.demo),
+                auras = known(addon.AssignmentChoices("AURA", p.id), auraSkills, view.demo),
+            }
+        end
+    end
+    return result, missing, editable
+end
+
+function addon.AutoPreview()
+    if InCombatLockdown() then return nil, "Auto Assign is unavailable in combat." end
+    local view = addon.View()
+    local caps, missing, editable = capabilities(view)
+    if editable == 0 then return nil, "No editable online paladins." end
+    local plan = addon.PlanAssignments(view, caps)
+    plan.partner, plan.missing, plan.done = addon.Partner(), missing, 0
+    if #plan.edits == 0 then
+        return nil, missing > 0 and "No changes. Try Refresh to request missing spell reports."
+            or "No changes for the available spells and assignments."
+    end
+    return plan
+end
+
+local function equal(a, b)
+    if a == b then return true end
+    if not a or not b then return false end
+    for k, v in pairs(a) do if b[k] ~= v then return false end end
+    for k in pairs(b) do if a[k] == nil then return false end end
+    return true
+end
+
+-- Compare the current state with what was previewed plus our own accepted
+-- edits. Never overwrite an incoming change while a batch is in flight.
+local function current(plan, view)
+    if plan.roster ~= view.roster or plan.demo ~= view.demo or plan.partner ~= addon.Partner() then return false end
+    local caps = capabilities(view)
+    for id, before in pairs(plan.before) do
+        local a, b = plan.capabilities[id], caps[id]
+        if a ~= b and (not a or not b or not equal(a.blessings, b.blessings)
+            or not equal(a.auras, b.auras)) then return false end
+        local row = view.assignments[id] or {}
+        if before.aura ~= row.aura or not equal(before.classes, row.classes or {})
+            or not equal(before.overrides, row.overrides or {}) then return false end
+    end
+    return true
+end
+
+-- Return true when finished, false to continue, or nil plus a stop reason.
+function addon.ApplyAutoStep(plan)
+    if InCombatLockdown() then return nil, "Entered combat." end
+    local view = addon.View()
+    if not current(plan, view) then return nil, "Group or assignments changed. Preview again." end
+    if view.demo then
+        view.assignments = plan.assignments
+        plan.done = #plan.edits
+        return true
+    end
+    local edit = plan.edits[plan.done + 1]
+    if not edit then return true end
+    if not plan.partner and not addon.LocalOnly() and addon.EditBusy() then
+        plan.waiting = plan.waiting or GetTime()
+        if GetTime() - plan.waiting > 5 then return nil, "Sync busy. Preview again." end
+        return false
+    end
+    plan.waiting = nil
+    local ok, reason = addon.Edit(edit.id, edit.key, edit.value)
+    if not ok then return nil, reason end
+    set(plan.before[edit.id], edit.key, edit.value)
+    plan.done = plan.done + 1
+    return plan.done == #plan.edits
 end

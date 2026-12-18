@@ -76,6 +76,25 @@ override for the selected player.
 Use `/bpp demo` to preview a simulated raid. Exit Demo restores the current
 live roster. Closing the window also leaves demo mode so sync isn't left paused.
 
+### Auto Assign
+
+Use **Refresh** in a group to request spell reports, then **Auto Assign**
+to preview the proposed grid. Gold frames mark changes; a red X means clear.
+Hover a changed cell to see what it replaces. The tracker continues to use
+the current assignments until you click **Apply**. **Cancel** discards the
+preview. Try it safely in `/bpp demo`.
+
+- Prefers Might for warriors, rogues and hunters, Wisdom for priests, mages
+  and warlocks, and Kings for hybrid classes. Adds distinct useful blessings
+  as more casters become available. Surplus defaults may be cleared.
+- Assigns distinct auras within each party or known raid subgroup, starting
+  with Devotion, Concentration and Retribution, then resistance auras.
+- Preserves individual overrides, absent classes and read-only or offline
+  rows. Uses your spellbook and other paladins' reported spells. Missing
+  blessing or aura reports leave that part of the caster's row unchanged.
+- Live edits are sent individually. **Stop**, closing the window, combat or
+  a conflicting update stops remaining edits; accepted edits aren't undone.
+
 ### Interactive pre-pull tracker
 
 Open **Settings → AddOns → Better PallyPower** with `/bpp settings`, the
