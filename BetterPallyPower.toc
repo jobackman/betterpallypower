@@ -8,5 +8,6 @@ Spells.lua
 Roster.lua
 Demo.lua
 Communication/Protocol.lua
+Communication/Encode.lua
 Communication/Observer.lua
 Core.lua

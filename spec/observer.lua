@@ -15,6 +15,11 @@ end
 
 test("passive listener filters channels, prefix, secrets, self and foreign realms", function()
     setup()
+    assert(not addon.SendBlock())
+    local loaded = C_AddOns.IsAddOnLoaded
+    C_AddOns.IsAddOnLoaded = function(name) return name == "PallyPower" end
+    assert(addon.SendBlock() == "PallyPower loaded")
+    C_AddOns.IsAddOnLoaded = loaded
     assert(C_ChatInfo.IsAddonMessagePrefixRegistered("PLPWR"))
     local message = "MASSIGN Max Stone 2"
     receive(message, "Max Stone-Foreign")

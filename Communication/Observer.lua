@@ -3,6 +3,16 @@ local prefix = "PLPWR"
 local observed = { accepted = 0, ignored = 0 }
 local peers = {}
 
+-- Check immediately before sending too: PallyPower may load after login.
+function addon.SendBlock()
+    if addon.demo then return "demo mode" end
+    if C_AddOns.IsAddOnLoaded("PallyPower") then return "PallyPower loaded" end
+    if not observed.listening then return "prefix not registered" end
+    local roster = addon.live.roster
+    if not roster or roster.kind == "solo" then return "not grouped" end
+    if not roster.player then return "waiting for roster" end
+end
+
 function addon.StartObserver(frame)
     if not C_ChatInfo.IsAddonMessagePrefixRegistered(prefix) then
         C_ChatInfo.RegisterAddonMessagePrefix(prefix)

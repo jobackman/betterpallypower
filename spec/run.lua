@@ -22,12 +22,13 @@ function frame:fire(event, ...)
 end
 
 function CreateFrame() return frame end
-C_AddOns = { GetAddOnMetadata = function() return "@project-version@" end }
+C_AddOns = { IsAddOnLoaded = function() return false end, GetAddOnMetadata = function() return "@project-version@" end }
 SlashCmdList = {}
 loadModule("Spells.lua")
 loadModule("Roster.lua")
 loadModule("Demo.lua")
 loadModule("Communication/Protocol.lua")
+loadModule("Communication/Encode.lua")
 loadModule("Communication/Observer.lua")
 loadModule("Core.lua")
 
@@ -148,6 +149,7 @@ test("demo is disposable and hides, but never replaces, live updates", function(
 end)
 
 assert(loadfile("spec/protocol.lua"))(addon, test)
+assert(loadfile("spec/encode.lua"))(addon, test)
 
 assert(loadfile("spec/observer.lua"))(addon, test, frame, units, secret)
 

@@ -71,6 +71,7 @@ restores the current live view, including roster changes made during the demo.
 - [x] Validate sender, roster membership, distribution, payload and permissions.
       Cover self-edits, leader/assistant rights, free assignment and instance
       group differences. Treat leadership announcements as hints, not authority.
+- [x] Encode snapshots, bounded override batches and individual edits.
 - [ ] Implement outgoing requests, replies and edits. Throttle traffic, ignore
       self-echoes, avoid reply loops and resync after roster changes or reloads.
 - [ ] Prevent competing broadcasts if original PallyPower is also loaded.
