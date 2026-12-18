@@ -127,6 +127,7 @@ local function refresh(frame)
         header.count:SetText(counts[class] or "")
         header:SetAlpha(counts[class] and 1 or 0.45)
         header.detail = ("Group members: %d"):format(counts[class] or 0)
+        if counts[class] then header.detail = header.detail .. "\nClick to manage player overrides." end
     end
     for _, paladin in ipairs(roster.paladins) do
         local assignment = view.assignments[paladin.id]
@@ -166,7 +167,10 @@ local function create()
         local header = UI.Icon(inset, classX(i), -11, 30)
         header.icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
         header.icon:SetTexCoord(unpack(CLASS_ICON_TCOORDS[class]))
+        header.class = class
         header.tip = LOCALIZED_CLASS_NAMES_MALE[class]
+        header:SetScript("OnClick", UI.ChooseTarget)
+        header:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
         header.count = UI.Label(header, "NumberFontNormal", "BOTTOMRIGHT", 3, -2)
         frame.headers[i] = header
     end

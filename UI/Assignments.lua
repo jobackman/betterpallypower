@@ -46,6 +46,52 @@ function UI.ChooseSpell(owner, roster, id, key, current, targetID)
     UI.Menu(owner, roster.byID[id].name .. " - " .. title, entries)
 end
 
+local function chooseCaster(header, roster, target)
+    local view = addon.View()
+    if view.roster ~= roster then return addon.Print("Roster changed. Select the player again.") end
+    local entries = {}
+    local function add(paladin)
+        local row = view.assignments[paladin.id]
+        local current = row and row.overrides[target.id]
+        local icon = current and UI.Spell(current) or nil
+        entries[#entries + 1] = {
+            text = paladin.name, icon = icon,
+            action = function()
+                UI.ChooseSpell(header, roster, paladin.id, "OVERRIDE", current, target.id)
+            end,
+        }
+    end
+    for _, paladin in ipairs(roster.paladins) do
+        if view.demo or not addon.EditBlock(paladin) then add(paladin) end
+    end
+    if #entries == 0 then return addon.Print("No editable paladins.") end
+    if #entries == 1 then return entries[1].action() end
+    UI.Menu(header, "Choose paladin for " .. target.name, entries)
+end
+
+function UI.ChooseTarget(header)
+    local view = addon.View()
+    local roster = view.roster
+    local entries = {}
+    local function add(target)
+        local overridden = false
+        for _, paladin in ipairs(roster.paladins) do
+            local row = view.assignments[paladin.id]
+            if row and row.overrides[target.id] then overridden = true end
+        end
+        entries[#entries + 1] = {
+            text = target.name, checked = overridden,
+            action = function() chooseCaster(header, roster, target) end,
+        }
+    end
+    for _, target in ipairs(roster.members) do
+        if target.class == header.class then add(target) end
+    end
+    if #entries == 0 then return end
+    table.sort(entries, function(a, b) return a.text < b.text end)
+    UI.Menu(header, header.tip .. " overrides", entries)
+end
+
 local function click(cell, mouse)
     if cell.locked then return end
     UI.CloseMenu()

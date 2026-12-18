@@ -113,7 +113,7 @@ and clear labels so the manager fits alongside the native UI.
 - [x] Add an aura selector and mark read-only assignments.
 - [x] Click to select, right-click to clear, and scroll to cycle assignments.
       Apply authorized edits without a Save step. Keep demo edits isolated.
-- [ ] Open a class to manage individual overrides.
+- [x] Open a class to manage individual overrides.
 - [ ] Flag duplicate blessings, overlapping auras and unassigned cells.
       Add refresh and permission-aware clear actions.
 

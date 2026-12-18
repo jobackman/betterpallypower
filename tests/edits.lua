@@ -26,6 +26,30 @@ test("demo cells select, clear and cycle without touching live data", function()
     BetterPallyPowerFrame:Hide()
 end)
 
+test("class header assigns and removes a single player's override", function()
+    command("demo")
+    local frame = BetterPallyPowerFrame
+    local header = frame.headers[1]
+    local cell = frame.rows[1].cells[1]
+    header:Click()
+    local menu = BetterPallyPowerMenu
+    assertEquals("Alden", menu.buttons[1].label:GetText())
+    menu.buttons[1]:Click()
+    assertEquals("Lina Dawn", menu.buttons[1].label:GetText())
+    menu.buttons[1]:Click()
+    menu.buttons[3]:Click()
+    assertEquals("1", cell.count:GetText())
+    assert(cell.detail:find("Alden"))
+    assertEquals("MIGHT", cell.value)
+    header:Click()
+    menu.buttons[1]:Click()
+    menu.buttons[1]:Click()
+    menu.buttons[8]:Click()
+    assert(not cell.detail:find("Alden"))
+    assertEquals("2", frame.rows[3].cells[1].count:GetText())
+    frame:Hide()
+end)
+
 test("passive rows cannot open a spell picker", function()
     command("mode passive")
     command("")
