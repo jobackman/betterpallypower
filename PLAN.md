@@ -136,6 +136,8 @@ edits appear on both clients and incoming changes update the open window.
 
 - [x] Scan relevant auras and track coverage and expiration per player,
       including overrides and the local paladin's assigned aura.
+- [x] Check the active stance before relying on self-cast aura effects.
+- [ ] Confirm Retribution Aura detection with overlapping auras in a live raid.
 - [x] Cache last readable expiration times. Distinguish unknown from missing
       and refresh when data becomes readable; last-seen timers aren't coverage.
 - [x] Show one interactive row per actionable class plus a missing aura.

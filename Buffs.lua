@@ -16,12 +16,31 @@ function addon.UnitUnavailable(member)
     end
 end
 
+-- The stance bar identifies our own active aura, even when another
+-- paladin supplies the visible raid buff. Never infer a spell from slot order.
+local function activeAura(assigned)
+    if not GetNumShapeshiftForms or not GetShapeshiftFormInfo then return end
+    local count = readable(GetNumShapeshiftForms())
+    for i = 1, count or 0 do
+        local _, active, _, id = GetShapeshiftFormInfo(i)
+        if readable(active) and readable(id) then
+            local key = addon.BuffSpellKey(id)
+            if key and addon.Slot(addon.auras, key) then return key == assigned end
+            local name = readable(C_Spell.GetSpellName(id))
+            if name and name == readable(C_Spell.GetSpellName(addon.BaseSpellID(assigned))) then
+                return true
+            end
+        end
+    end
+end
+
 -- Read each unit once, even when tracking both its blessing and our own aura.
 -- A readable positive match is useful even if other auras are restricted.
 local function scan(member, blessing, aura, restricted, fury)
     local found, complete, uncertainAura = {}, false, false
     local getAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
     if not getAura then return found, false, true end
+    local auraName = aura and C_Spell and readable(C_Spell.GetSpellName(addon.BaseSpellID(aura)))
     local unreadable = restricted
     for index = 1, 255 do
         local ok, data = pcall(getAura, member.unit, index, "HELPFUL")
@@ -37,12 +56,14 @@ local function scan(member, blessing, aura, restricted, fury)
             if id == nil then unreadable = true end
         end
         local key = id and addon.BuffSpellKey(id)
+        -- An effect can have a different spell ID from the cast.
+        if id and not key and auraName and readable(data.name) == auraName then key = aura end
         if key and (key == blessing or key == aura or key == fury) then
             local match = key == blessing or key == fury
             if key == aura then
                 local source = readable(data.sourceUnit)
                 local own = source and readable(UnitIsUnit(source, "player"))
-                match = own == true
+                match = own == true or readable(data.isFromPlayerOrPlayerPet) == true
                 uncertainAura = uncertainAura or own == nil
             end
             if match then
@@ -132,7 +153,16 @@ function addon.TrackBuffs(view, now, cache)
                 local unavailable = addon.UnitUnavailable(member)
                 local found, complete, uncertainAura = {}, false, false
                 if not unavailable then
-                    found, complete, uncertainAura = scan(member, spell, aura, restricted, fury)
+                    if aura then
+                        local selected = activeAura(aura)
+                        if selected ~= nil then
+                            local status = selected and "active" or (restricted and "unknown" or "missing")
+                            auraResult = observation(status)
+                        end
+                    end
+                    if spell or fury or (aura and not auraResult) then
+                        found, complete, uncertainAura = scan(member, spell, not auraResult and aura, restricted, fury)
+                    end
                 end
                 if fury and complete and not found[fury] then result.missingFury = true end
                 local absence = unavailable or (complete and "missing" or "unknown")
@@ -147,7 +177,7 @@ function addon.TrackBuffs(view, now, cache)
                     return buff
                 end
                 if spell then blessingResult = track(spell, absence) end
-                if aura then auraResult = track(aura, uncertainAura and "unknown" or absence) end
+                if aura and not auraResult then auraResult = track(aura, uncertainAura and "unknown" or absence) end
             end
             if auraResult then result.auraBuff = auraResult end
             addTarget(group, member, spell, blessingResult or { status = "unassigned" }, override ~= nil)

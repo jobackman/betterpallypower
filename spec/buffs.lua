@@ -29,7 +29,7 @@ local function fixture(run)
     })
     local row = { classes = { WARRIOR = "MIGHT", PALADIN = "KINGS" }, overrides = { Bryn = "WISDOM" }, aura = "DEVOTION" }
     local view = { roster = roster, assignments = { Lina = row } }
-    local ok, err = pcall(run, view, buffs, states, row, function(value) restricted = value end)
+    local ok, err = pcall(run, view, buffs, states, row, function(value) restricted = value end, stub)
     for _, entry in ipairs(saved) do _G[entry[1]] = entry[2] end
     assert(ok, err)
 end
@@ -57,6 +57,44 @@ test("tracker accepts greater and ranked blessings, uses overrides and checks th
         assert(addon.TrackBuffs(view, 100, {}).auraBuff.status == "active")
         buffs.player[3].sourceUnit = secret
         assert(addon.TrackBuffs(view, 100, {}).auraBuff.status == "unknown")
+    end)
+end)
+
+test("Retribution follows the active stance even when another paladin supplies the raid buff", function()
+    fixture(function(view, buffs, states, row, restrict, stub)
+        row.aura = "RETRIBUTION"
+        buffs.player = { { spellId = 10301, sourceUnit = "party1" }, { spellId = 25898 } }
+        local active, id = true, 10299
+        stub("GetNumShapeshiftForms", function() return 2 end)
+        stub("GetShapeshiftFormInfo", function(i)
+            if i == 1 then return nil, false, true, 465 end
+            return nil, active, true, id
+        end)
+        stub("C_Spell", { GetSpellName = function() return "Retribution Aura" end })
+        local function status()
+            local snapshot = addon.TrackBuffs(view, 100, {})
+            assert(snapshot.classes[3].counts.active == 1)
+            return snapshot.auraBuff.status
+        end
+        assert(status() == "active")
+        id = 999999
+        assert(status() == "active")
+        id = 465
+        assert(status() == "missing")
+        restrict(true)
+        assert(status() == "unknown")
+        restrict(false)
+        active = secret
+        assert(status() == "missing")
+        buffs.player[1] = { spellId = 999999, name = "Retribution Aura", sourceUnit = "party1" }
+        assert(status() == "missing")
+        buffs.player[1].sourceUnit = "player"
+        assert(status() == "active")
+        buffs.player[1].sourceUnit = nil
+        buffs.player[1].isFromPlayerOrPlayerPet = true
+        assert(status() == "active")
+        buffs.player[1].isFromPlayerOrPlayerPet = secret
+        assert(status() == "unknown")
     end)
 end)
 

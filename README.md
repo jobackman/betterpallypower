@@ -138,7 +138,9 @@ The small spell icon on the right shows the next assignment.
   classes with individual exceptions also use normal blessings.
 - **Right-click** casts the normal blessing on one player. Both clicks
   prioritize missing buffs, then the earliest expiration.
-- **Left-click a missing aura** to activate it.
+- **Left-click a missing aura** to activate it. The tracker checks your
+  active aura on the stance bar first, then falls back to self-cast buffs.
+  Another paladin's aura doesn't satisfy your assignment.
 - The optional **Righteous Fury reminder** is off by default. It appears
   when you know the spell but the buff is missing, even without assignments.
   Left-click to cast on yourself. It never affects PLPWR.
