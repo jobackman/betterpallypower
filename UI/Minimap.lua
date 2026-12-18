@@ -44,6 +44,7 @@ local function options()
             action = function() SlashCmdList.BETTERPALLYPOWER("demo") end },
         { text = "Reset icon position", action = function() UI.MinimapCommand("reset") end },
         { text = "Hide minimap icon", action = function() UI.MinimapCommand("off") end },
+        { text = "Toggle buff tracker", action = UI.ToggleTracker },
     })
 end
 

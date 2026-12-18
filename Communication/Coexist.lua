@@ -44,7 +44,7 @@ function addon.PartnerView()
             end
         end
     end
-    return { assignments = rows, roster = live.roster, spells = live.spells, buffs = live.buffs }
+    return { assignments = rows, roster = live.roster, spells = live.spells }
 end
 
 -- The original addon owns both persistence and sending. Never also enqueue

@@ -257,4 +257,5 @@ end
 
 function UI.Refresh()
     if panel and panel:IsShown() then refresh(panel) end
+    UI.RefreshTracker()
 end

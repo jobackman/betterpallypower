@@ -38,6 +38,16 @@ local ranks = {
     SANCTITY = { 20218 },
 }
 
+local buffKey = {}
+for key, ids in pairs(ranks) do
+    local normal = key:gsub("^GREATER_", "")
+    for _, id in ipairs(ids) do buffKey[id] = normal end
+end
+
+function addon.BuffSpellKey(id)
+    return buffKey[id]
+end
+
 function addon.BaseSpellID(key)
     return ranks[key] and ranks[key][1]
 end

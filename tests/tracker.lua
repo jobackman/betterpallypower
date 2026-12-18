@@ -1,0 +1,37 @@
+local command = SlashCmdList.BETTERPALLYPOWER
+
+test("buff tracker expands demo classes into individual buffs", function()
+    command("demo")
+    command("tracker")
+    local tracker = BetterPallyPowerTracker
+    assert(tracker:IsShown())
+    assertEquals("Demo raid", tracker.mode:GetText())
+    assert(tracker.aura:GetText():find("Devotion"))
+    assertEquals(9, #tracker.snapshot.classes)
+    assertEquals("Warrior", tracker.rows[1].name:GetText())
+    assert(tracker.rows[1].coverage:GetText():find("active"))
+    tracker.rows[1]:Click()
+    assert(tracker.rows[2].name:GetText():find("Alden"))
+    assert(tracker.rows[2].spell:GetText():find("Might"))
+    assert(tracker.rows[2].coverage:GetText():find("Active"))
+    assert(tracker.footer:GetText():find("Scroll"))
+    tracker.rows[1]:Click()
+    assertEquals("Rogue", tracker.rows[2].name:GetText())
+    local minimap = BetterPallyPowerMinimapButton
+    minimap:Click("RightButton")
+    BetterPallyPowerMenu.buttons[5]:Click()
+    assert(not tracker:IsShown())
+    BetterPallyPowerFrame:Hide()
+end)
+
+test("visible tracker follows demo edits and switches back to live", function()
+    command("demo")
+    command("tracker")
+    local tracker = BetterPallyPowerTracker
+    BetterPallyPowerFrame.rows[1].cells[1]:Click("RightButton")
+    assertEquals("No assignment", tracker.rows[1].coverage:GetText())
+    BetterPallyPowerFrame:Hide()
+    assert(tracker:IsShown() and tracker.mode:GetText() == "Live group")
+    assert(#tracker.snapshot.classes < 9)
+    tracker:Hide()
+end)

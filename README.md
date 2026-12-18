@@ -8,6 +8,7 @@ The assignment window supports live blessing and aura edits.
 | --- | --- |
 | `/bpp` | Toggle the assignment manager |
 | `/bpp minimap on`, `off` or `reset` | Show, hide or reset the minimap button |
+| `/bpp tracker` | Toggle your buff tracker |
 | `/bpp help` | Show the version and commands |
 | `/bpp demo` | Toggle a temporary 40-player raid with four paladins |
 | `/bpp roster` | List live or demo members, roles and leadership in chat |
@@ -69,6 +70,25 @@ override for the selected player.
 
 Use `/bpp demo` to preview a simulated raid. Exit Demo restores the current
 live roster. Closing the window also leaves demo mode so sync isn't left paused.
+
+### Buff tracker
+
+Open it with `/bpp tracker` or the minimap right-click menu. The tracker shows
+your assigned blessings for classes in the group and whether your assigned
+aura is active. Click a class to see individual players and their overrides.
+Coverage counts matching normal or Greater Blessings from any caster;
+**Next expiry** is the earliest readable timer in that class. Buffs with two
+minutes or less remaining are marked **Expiring**.
+
+When the client restricts aura data, the tracker shows **Unknown** rather
+than **Missing**. A last-seen timer is only an estimate: it does not count
+as active coverage. Offline, dead, and players outside the client's group
+range check have separate statuses. The tracker is read-only and scans only
+while open.
+
+Try `/bpp demo` followed by `/bpp tracker`. For a live solo check, assign
+yourself a blessing and aura, then manually apply or cancel them while the
+tracker is open. Verify combat transitions separately in a group.
 
 See the [development plan](PLAN.md) for milestones and compatibility notes.
 

@@ -65,8 +65,10 @@ function addon.NewDemo(now)
             buff.status = "offline"
         elseif i == 18 then
             buff.status = "dead"
-        elseif i == 27 then
+        elseif i == 26 then
             buff.status = "outOfRange"
+        elseif i == 30 then
+            buff.status, buff.lastExpiresAt = "unknown", now + 240
         elseif i % 7 == 0 then
             buff.status = "missing"
         else
@@ -75,5 +77,6 @@ function addon.NewDemo(now)
         end
         buffs[member.id] = buff
     end
-    return { demo = true, roster = roster, assignments = assignments, buffs = buffs }
+    local auraBuff = { aura = mine.aura, status = "active", expiresAt = 0 }
+    return { demo = true, roster = roster, assignments = assignments, buffs = buffs, auraBuff = auraBuff }
 end

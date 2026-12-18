@@ -1,5 +1,6 @@
 -- Run from the repository root with Lua 5.1. No simulator or client needed.
-local addon = { UI = { InitMinimap = function() end, Refresh = function() end, Open = function() end } }
+local noop = function() end
+local addon = { UI = { InitMinimap = noop, Refresh = noop, Open = noop, RefreshTracker = noop } }
 local count = 0
 
 local function test(name, run)
@@ -28,6 +29,7 @@ loadModule("Spells.lua")
 loadModule("Roster.lua")
 loadModule("Demo.lua")
 loadModule("AssignmentWarnings.lua")
+loadModule("Buffs.lua")
 loadModule("Communication/Protocol.lua")
 loadModule("Communication/Encode.lua")
 loadModule("Communication/Observer.lua")
@@ -167,13 +169,14 @@ test("demo is disposable and hides, but never replaces, live updates", function(
     assert(addon.View() == demo and #demo.roster.members == 40)
     command("demo")
     assert(addon.View() == addon.live and addon.View().roster.kind == "party")
-    assert(not next(addon.live.assignments) and not next(addon.live.buffs))
+    assert(not next(addon.live.assignments))
     command("demo")
     assert(addon.View().assignments[demo.roster.player.id].aura == "DEVOTION")
     command("demo")
 end)
 
 assert(loadfile("spec/assignments.lua"))(addon, test)
+assert(loadfile("spec/buffs.lua"))(addon, test, secret)
 assert(loadfile("spec/protocol.lua"))(addon, test)
 assert(loadfile("spec/encode.lua"))(addon, test)
 

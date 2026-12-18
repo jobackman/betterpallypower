@@ -132,13 +132,13 @@ edits appear on both clients and incoming changes update the open window.
 
 ### Phase 4 — Buff tracking (0.3.0)
 
-- [ ] Scan relevant auras and track coverage and expiration per player,
+- [x] Scan relevant auras and track coverage and expiration per player,
       including overrides and the local paladin's assigned aura.
-- [ ] Cache last readable expiration times when combat restricts aura data.
-      Distinguish unknown from missing and refresh when data becomes readable.
-- [ ] Build a movable tracker showing only present classes, assigned blessing,
+- [x] Cache last readable expiration times. Distinguish unknown from missing
+      and refresh when data becomes readable; last-seen timers aren't coverage.
+- [x] Build a movable tracker showing only present classes, assigned blessing,
       coverage and time remaining. Expand rows to see individual players.
-- [ ] Distinguish expiring, missing, offline, dead and out-of-range players.
+- [x] Distinguish expiring, missing, offline, dead and out-of-range players.
 
 **Verify:** Test transitions into and out of combat in a dungeon or raid.
 Restricted values must not produce Lua errors or false missing-buff warnings.
@@ -157,7 +157,7 @@ change protected attributes in combat or present a stale action as a new one.
 ### Phase 6 — Quality of life (0.5.0) and release readiness (1.0.0)
 
 - [ ] Add automatic assignment generation and reusable presets.
-- [ ] Expose tracker visibility shortcuts in the minimap menu as well.
+- [x] Expose a tracker visibility shortcut in the minimap menu.
 - [ ] Integrate native settings for visibility, layout, scale, refresh
       thresholds, permissions, casting preferences and diagnostics.
 - [ ] Evaluate optional seal and Righteous Fury tracking and localization.

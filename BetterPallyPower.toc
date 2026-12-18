@@ -8,6 +8,7 @@ Spells.lua
 Roster.lua
 Demo.lua
 AssignmentWarnings.lua
+Buffs.lua
 Communication/Protocol.lua
 Communication/Encode.lua
 Communication/Observer.lua
@@ -18,5 +19,6 @@ UI/Components.lua
 UI/Menu.lua
 UI/Assignments.lua
 UI/Manager.lua
+UI/Tracker.lua
 UI/Minimap.lua
 Core.lua

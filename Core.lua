@@ -2,7 +2,7 @@ local addonName, addon = ...
 
 local version = C_AddOns.GetAddOnMetadata(addonName, "Version")
 addon.version = version:sub(1, 1) == "@" and "dev" or version
-addon.live = { assignments = {}, buffs = {} }
+addon.live = { assignments = {} }
 
 -- Only the view switches. Client events always update live data.
 function addon.View()
@@ -67,6 +67,7 @@ function addon.ExitDemo()
     if not addon.demo then return end
     addon.demo = nil
     addon.UpdateTransport()
+    addon.UI.RefreshTracker()
     addon.Print("Demo off. Back to your live group.")
 end
 
@@ -76,6 +77,8 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
     command = command:lower()
     if command == "" then
         addon.UI.Toggle()
+    elseif command == "tracker" then
+        addon.UI.ToggleTracker()
     elseif command == "minimap" then
         addon.UI.MinimapCommand(args:lower())
     elseif command == "demo" then
@@ -87,6 +90,7 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
             addon.Print(("Demo on: %d players, %d paladins."):format(
                 #roster.members, #roster.paladins))
             addon.UpdateTransport()
+            addon.UI.RefreshTracker()
         end
         addon.UI.Open()
     elseif command == "mode" then
@@ -117,6 +121,6 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
         addon.settings.debug = not addon.settings.debug
         addon.Print(addon.settings.debug and "Debug on." or "Debug off.")
     else
-        addon.Print(addon.version .. " loaded. Commands: minimap, demo, roster, spells, sync, mode, refresh, assign, aura, override, free, debug")
+        addon.Print(addon.version .. " loaded. Commands: tracker, minimap, demo, roster, spells, sync, mode, refresh, assign, aura, override, free, debug")
     end
 end
