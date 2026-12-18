@@ -5,7 +5,7 @@ local page
 local defaults = {
     trackerEnabled = false, trackerSolo = true, trackerParty = true,
     trackerRaid = true, trackerBG = true,
-    trackerUp = false, trackerClassColors = true, trackerAssignments = true, trackerSettings = true,
+    trackerAnimations = true, trackerUp = false, trackerClassColors = true, trackerAssignments = true, trackerSettings = true,
     trackerFury = false, preferNormal = false, hideMinimap = false,
 }
 
@@ -110,6 +110,7 @@ function UI.InitSettings()
     page.checks, page.sliders = {}, {}
     UI.Label(page, "GameFontNormalLarge", "TOPLEFT", 12, -12, "Buff tracker")
     check("trackerEnabled", "Enable buff tracker", 8, 36)
+    check("trackerAnimations", "Tracker animations", 214, 36)
     UI.Label(page, "GameFontHighlightSmall", "TOPLEFT", 35, -65,
         "Click reminders to cast before a pull. The tracker hides in combat.")
 

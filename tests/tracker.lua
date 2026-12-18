@@ -26,6 +26,46 @@ test("buff reminders show a single interactive class list of actionable buffs", 
     BetterPallyPowerFrame:Hide()
 end)
 
+test("tracker fades reverse smoothly, settle once and respect the animation switch", function()
+    command("demo")
+    command("tracker on")
+    local tracker = BetterPallyPowerTracker
+    local row = tracker.rows[1]
+    local tick = tracker:GetScript("OnUpdate")
+    local original = tracker.IsMouseOver
+    tracker.IsMouseOver = function() return true end
+    row:GetScript("OnEnter")(row)
+    tick(tracker, .04)
+    local level = row.highlight:GetAlpha()
+    assert(level > 0 and level < 1 and tracker.handle:GetAlpha() < 1)
+    row:GetScript("OnLeave")(row)
+    assertEquals(level, row.highlight:GetAlpha())
+    tick(tracker, .05)
+    assert(row.highlight:GetAlpha() > 0 and row.highlight:GetAlpha() < level)
+    tick(tracker, .2)
+    assertEquals(0, row.highlight:GetAlpha())
+    assertEquals(1, tracker.handle:GetAlpha())
+
+    -- Simulate a higher count at the previous scan, then refresh twice.
+    table.insert(row.task.missing, row.task.missing[1])
+    A_Admin.FireEvent("BAG_UPDATE_DELAYED")
+    assert(row.flash:GetAlpha() > 0)
+    tick(tracker, .2)
+    A_Admin.FireEvent("BAG_UPDATE_DELAYED")
+    tick(tracker, .2)
+    assertEquals(0, row.flash:GetAlpha())
+    local animations = BetterPallyPowerSettings.checks.trackerAnimations
+    row:GetScript("OnEnter")(row)
+    animations:Click()
+    assertEquals(1, row.highlight:GetAlpha())
+    row:GetScript("OnLeave")(row)
+    assertEquals(0, row.highlight:GetAlpha())
+    animations:Click()
+    tracker.IsMouseOver = original
+    command("tracker off")
+    BetterPallyPowerFrame:Hide()
+end)
+
 test("the tracker hides when no reminders remain", function()
     command("demo")
     command("tracker on")
