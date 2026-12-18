@@ -2,7 +2,7 @@
 
 A WoW Forever addon for coordinating paladin blessings. The foundation
 tracks your group and spellbook and synchronizes with PallyPower.
-The assignment window currently displays assignments; edits use slash commands.
+The assignment window supports live blessing and aura edits.
 
 | Command | Purpose |
 | --- | --- |
@@ -40,7 +40,12 @@ These are protocol names; assignment doesn't check spell availability or cast.
 Left-click the paladin minimap icon to toggle assignments, right-click for
 visibility options, or drag it around the map. Position and visibility are saved.
 
-The window uses Blizzard's portrait frame. Drag it to move, scroll through
+Left-click a blessing or aura to select it, right-click to clear, or use the
+mouse wheel over a cell to cycle. **Live changes take effect immediately.**
+Use demo mode for practice. Read-only rows cannot be edited.
+
+The window uses Blizzard's portrait frame. Drag it to move, scroll outside
+the spell cells to navigate
 groups with more than eight paladins, and hover icons for details. Header
 numbers count players of that class; numbers on blessings indicate individual
 overrides. The highlighted row is yours.

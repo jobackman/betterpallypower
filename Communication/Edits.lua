@@ -6,18 +6,29 @@ local function valid(keys, value)
     end
 end
 
--- Shared entry point for slash commands and the future assignment UI.
--- Use a roster ID for an override target, never a shortened display name.
+-- Shared permission check for the matrix and slash commands. The actual
+-- edit always checks again because a menu can outlive a permission change.
+function addon.EditBlock(paladin)
+    if not paladin or paladin.class ~= "PALADIN" then return "Not a paladin." end
+    local pp = addon.Partner()
+    if pp then
+        if InCombatLockdown() then return "Cannot change PallyPower assignments in combat." end
+        if pp:CanControl(paladin.name) then return end
+    else
+        local block = addon.SendBlock()
+        if block then return block end
+        if addon.CanEdit(addon.live.roster.player, paladin, addon.Channel() == "INSTANCE_CHAT") then return end
+    end
+    return "No permission to edit that paladin."
+end
+
 function addon.Edit(paladinID, key, value, targetID)
-    local pp, block = addon.Partner(), addon.SendBlock()
-    if not pp and block then return false, block end
     local roster = addon.live.roster
     local player, paladin = roster.player, roster.byID[paladinID]
+    local block = addon.EditBlock(paladin)
+    if block then return false, block end
+    local pp = addon.Partner()
     local instance = addon.Channel() == "INSTANCE_CHAT"
-    if not paladin or paladin.class ~= "PALADIN" then return false, "Not a paladin." end
-    if not pp and not addon.CanEdit(player, paladin, instance) then
-        return false, "No permission to edit that paladin."
-    end
 
     local keys = key == "AURA" and addon.auras or addon.blessings
     if value ~= nil and not valid(keys, value) then return false, "Unknown spell." end

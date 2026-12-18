@@ -22,10 +22,10 @@ local function makeRow(parent, index)
     row.name:SetWordWrap(false)
     row.name:SetTextColor(0.96, 0.55, 0.73)
     row.role = UI.Label(row, "GameFontHighlightSmall", "LEFT", 19, -9)
-    row.aura = UI.Icon(row, auraX, -8, 32)
+    row.aura = UI.AssignmentCell(row, auraX, "AURA")
     row.cells = {}
     for i = 1, #addon.classes do
-        local cell = UI.Icon(row, classX(i), -8, 32)
+        local cell = UI.AssignmentCell(row, classX(i), addon.classes[i])
         cell.count = UI.Label(cell, "NumberFontNormal", "BOTTOMRIGHT", 3, -2)
         row.cells[i] = cell
     end
@@ -34,6 +34,14 @@ local function makeRow(parent, index)
 end
 
 local function spellCell(cell, key, detail)
+    local row = cell:GetParent()
+    cell.caster, cell.roster = row.caster, row.roster
+    cell.value, cell.locked = key, row.locked
+    if row.locked then
+        detail = detail .. "\n\n|cffaaaaaaRead only: " .. row.locked .. "|r"
+    else
+        detail = detail .. "\n\n|cffffd100Click to choose  •  Right-click to clear\nScroll to cycle|r"
+    end
     local texture, name = UI.Spell(key)
     cell.tip, cell.detail = name, detail
     cell.icon:SetTexture(texture)
@@ -48,6 +56,8 @@ local roles = { TANK = "Tank", HEALER = "Healer", DAMAGER = "Damage" }
 
 local function drawRow(row, player, assignment, index, roster)
     row:Show()
+    row.caster, row.roster = player.id, roster
+    row.locked = not addon.demo and addon.EditBlock(player) or nil
     row.name:SetText(player.name)
     local role = player.leader and "Leader" or player.assistant and "Assistant" or ""
     if player.isPlayer then
@@ -57,6 +67,9 @@ local function drawRow(row, player, assignment, index, roster)
     else
         row.tint:SetColorTexture(0.8, 0.77, 0.72, index % 2 == 0 and 0.035 or 0)
         row.role:SetTextColor(0.78, 0.78, 0.78)
+    end
+    if row.locked then
+        role = role == "" and "Read only" or role .. "  -  Read only"
     end
     row.role:SetText(role ~= "" and role or roles[player.role] or "Paladin")
     row.tip = player.name
@@ -163,9 +176,13 @@ local function create()
     frame.preview:SetPoint("BOTTOMRIGHT", -11, 8)
     frame.refresh = UI.Button(frame, 100, "Refresh", function() SlashCmdList.BETTERPALLYPOWER("refresh") end)
     frame.refresh:SetPoint("RIGHT", frame.preview, "LEFT", -5, 0)
-    frame:HookScript("OnHide", addon.ExitDemo)
+    frame:HookScript("OnHide", function()
+        UI.CloseMenu()
+        addon.ExitDemo()
+    end)
     frame:EnableMouseWheel(true)
     frame:SetScript("OnMouseWheel", function(self, delta)
+        UI.CloseMenu()
         self.offset = math.max(0, self.offset - delta)
         refresh(self)
     end)
@@ -182,6 +199,7 @@ local function create()
 end
 
 function UI.Open()
+    UI.CloseMenu()
     panel = panel or create()
     panel.offset = 0
     refresh(panel)

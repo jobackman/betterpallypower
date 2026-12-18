@@ -4,8 +4,8 @@
 group to switch. A raid leader using either addon should be able to assign
 blessings and auras, and each paladin should see what needs attention.
 
-**Current state:** `/bpp` opens the read-only Phase 3 assignment matrix.
-Live party layout reviewed. Next: interactive spell selection.
+**Current state:** `/bpp` opens the interactive Phase 3 assignment matrix.
+Test live changes in a small group before using it in a raid.
 Local Forever simulation, GitHub Actions and BigWigs packaging are configured.
 Phase 1 implemented. Live spell discovery and demo roster display verified in
 Forever. Phase 2: passive reception verified with another PallyPower user in a
@@ -110,9 +110,10 @@ and clear labels so the manager fits alongside the native UI.
       columns, personal highlight and individual override tooltips.
 - [x] Add a draggable minimap toggle with saved position, visibility and
       a right-click menu for additional controls.
-- [ ] Add an aura selector and mark read-only assignments.
-- [ ] Click to select a blessing, right-click to clear, and open a class to
-      manage individual overrides. Apply authorized edits without a Save step.
+- [x] Add an aura selector and mark read-only assignments.
+- [x] Click to select, right-click to clear, and scroll to cycle assignments.
+      Apply authorized edits without a Save step. Keep demo edits isolated.
+- [ ] Open a class to manage individual overrides.
 - [ ] Flag duplicate blessings, overlapping auras and unassigned cells.
       Add refresh and permission-aware clear actions.
 

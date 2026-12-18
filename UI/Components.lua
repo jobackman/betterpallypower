@@ -14,8 +14,17 @@ local fallback = {
 function UI.Spell(key)
     local id = addon.BaseSpellID(key)
     if not id then return nil, "Unassigned" end
-    return C_Spell.GetSpellTexture(id) or fallback[key],
-        C_Spell.GetSpellName(id) or key:sub(1, 1) .. key:sub(2):lower()
+    local name = C_Spell.GetSpellName(id)
+    if not name then
+        local short = key:sub(1, 1) .. key:sub(2):lower()
+        if addon.Slot(addon.blessings, key) then
+            name = "Blessing of " .. short
+        else
+            local resistance = key == "FROST" or key == "FIRE" or key == "SHADOW"
+            name = short .. (resistance and " Resistance Aura" or " Aura")
+        end
+    end
+    return C_Spell.GetSpellTexture(id) or fallback[key], name
 end
 
 function UI.Label(parent, font, point, x, y, text)
@@ -46,7 +55,7 @@ function UI.Hover(frame)
 end
 
 function UI.Icon(parent, x, y, size)
-    local cell = CreateFrame("Frame", nil, parent)
+    local cell = CreateFrame("Button", nil, parent)
     cell:SetPoint("TOP", parent, "TOPLEFT", x, y)
     cell:SetSize(size, size)
     cell.edge = UI.Fill(cell, 0.39, 0.32, 0.19, 1)

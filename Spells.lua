@@ -8,6 +8,8 @@ addon.classes = {
 addon.blessings = {
     "WISDOM", "MIGHT", "KINGS", "SALVATION", "LIGHT", "SANCTUARY", "SACRIFICE",
 }
+addon.classBlessings = {}
+for i = 1, 6 do addon.classBlessings[i] = addon.blessings[i] end
 addon.auras = {
     "DEVOTION", "RETRIBUTION", "CONCENTRATION", "SHADOW", "FROST", "FIRE", "SANCTITY",
 }
