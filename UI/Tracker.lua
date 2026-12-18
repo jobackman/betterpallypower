@@ -164,7 +164,7 @@ local function draw(row, task, now, view, symbols)
         row.tint:SetShown(colored)
         local base = CreateColor(.015, .02, .03, .55)
         row.background:SetGradient("HORIZONTAL", colored and base or CreateColor(0, 0, 0, .72),
-            colored and base or CreateColor(0, 0, 0, .32))
+            colored and base or CreateColor(0, 0, 0, .16))
     end
     if row.color ~= color then
         row.color = color
