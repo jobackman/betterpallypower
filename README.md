@@ -83,9 +83,10 @@ or blessings due within two minutes gets one row. Hover for the class roster,
 assigned spell icons, individual exceptions (*), timers and next cast target.
 The small spell icon on the right shows the next assignment.
 
-- **Left-click** casts a learned Greater Blessing (even solo, potentially
-  consuming a reagent). If unknown or the class has an individual exception,
-  it uses a normal blessing instead.
+- **Left-click** prefers a learned Greater Blessing, even solo. Hover for
+  your carried Symbols of Kings count. At zero, affected rows show **No symbols**
+  and use normal blessings until you restock. Unknown Greater Blessings and
+  classes with individual exceptions also use normal blessings.
 - **Right-click** casts the normal blessing on one player. Both clicks
   prioritize missing buffs, then the earliest expiration.
 - **Left-click a missing aura** to activate it.

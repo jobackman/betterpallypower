@@ -14,6 +14,14 @@ test("both tracker clicks prefer missing over expiring and use known spell varia
     assert(left == normal and right == normal)
 end)
 
+test("empty bags fall back to normal without treating unknown counts as zero", function()
+    local _, left, right, depleted = addon.TrackerActions(task, view, 0)
+    assert(depleted and left == normal and right == normal)
+    local onlyGreater = { spells = { GREATER_MIGHT = greater } }
+    assert(not select(2, addon.TrackerActions(task, onlyGreater, 0)))
+    assert(select(2, addon.TrackerActions(task, view, nil)) == greater)
+end)
+
 test("even covered exceptions prevent class casts; earliest expiry is next", function()
     local mixed = { class = "WARRIOR", targets = { first, { override = true, spell = "KINGS" } },
         missing = {}, expiring = { first } }

@@ -51,6 +51,8 @@ test("live tracker binds both clicks, pauses in combat and disarms on demo or di
     local partySize = GetNumSubgroupMembers
     GetNumSubgroupMembers = function() return 0 end
     A_Admin.FireEvent("GROUP_ROSTER_UPDATE")
+    local count, symbols = C_Item.GetItemCount, 1
+    C_Item.GetItemCount = function(id) if id == 21177 then return symbols end return count(id) end
     local known, restricted = C_SpellBook.IsSpellKnown, C_Secrets.ShouldAurasBeSecret
     local getAura = C_UnitAuras.GetAuraDataByIndex
     C_SpellBook.IsSpellKnown = function(id) return id == 20217 or id == 25898 or id == 465 end
@@ -69,6 +71,17 @@ test("live tracker binds both clicks, pauses in combat and disarms on demo or di
     assertEquals("spell", row:GetAttribute("type2"))
     assertEquals(25898, row:GetAttribute("spell1"))
     assertEquals(20217, row:GetAttribute("spell2"))
+    assertEquals(1, row.symbols)
+    symbols = 0
+    A_Admin.FireEvent("BAG_UPDATE_DELAYED")
+    assert(row.depleted and row.label:GetText():find("No symbols"))
+    assertEquals(20217, row:GetAttribute("spell1"))
+    assertEquals(20217, row:GetAttribute("spell2"))
+    assertEquals(465, rows[1]:GetAttribute("spell1"))
+    symbols = 10
+    A_Admin.FireEvent("BAG_UPDATE_DELAYED")
+    assert(not row.depleted and row.symbols == 10)
+    assertEquals(25898, row:GetAttribute("spell1"))
     local lockdown = InCombatLockdown
     InCombatLockdown = function() return true end
     A_Admin.FireEvent("PLAYER_REGEN_DISABLED")
@@ -84,6 +97,7 @@ test("live tracker binds both clicks, pauses in combat and disarms on demo or di
     command("tracker off")
     assert(not row:GetAttribute("type1") and not row:GetAttribute("spell2"))
     C_SpellBook.IsSpellKnown, C_Secrets.ShouldAurasBeSecret = known, restricted
+    C_Item.GetItemCount = count
     GetNumSubgroupMembers = partySize
     A_Admin.FireEvent("GROUP_ROSTER_UPDATE")
     C_UnitAuras.GetAuraDataByIndex = getAura

@@ -56,6 +56,9 @@ local function details(row)
             status or "Unknown", 1, 1, 1, .8, .8, .8)
     end
     if overrides then GameTooltip:AddLine("* Individual assignment", .8, .8, .8) end
+    if task.class and row.symbols then
+        GameTooltip:AddLine("Symbols of Kings: " .. row.symbols, 1, .82, 0)
+    end
     if row.reason then
         GameTooltip:AddLine(row.reason, 1, .82, 0)
     else
@@ -108,9 +111,12 @@ local function bind(row, unit, left, right)
 end
 
 local function configure(row, task, view)
+    row.depleted = false
     if view.demo then return "Demo preview — casting disabled." end
     if moving then return "Lock the tracker to cast." end
-    local member, left, right = addon.TrackerActions(task, view)
+    local member, left, right, depleted = addon.TrackerActions(task, view, row.symbols)
+    row.depleted = depleted
+    if depleted and not left then return "No symbols or normal blessing available." end
     if not left then return "Spell not learned." end
     local unit = member.isPlayer and "player" or member.unit
     if not unit then return "No available target." end
@@ -124,8 +130,8 @@ local function configure(row, task, view)
     bind(row, unit, left.id, right and right.id)
 end
 
-local function draw(row, task, now, view)
-    row.task = task
+local function draw(row, task, now, view, symbols)
+    row.task, row.symbols = task, symbols
     row.reason = configure(row, task, view)
     if row.reason then bind(row, nil, nil, nil) end
     local icon, name = UI.Spell(task.spell)
@@ -133,7 +139,7 @@ local function draw(row, task, now, view)
     if task.class then
         row.icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
         row.icon:SetTexCoord(unpack(CLASS_ICON_TCOORDS[task.class]))
-        row.label:SetText(LOCALIZED_CLASS_NAMES_MALE[task.class])
+        row.label:SetText(LOCALIZED_CLASS_NAMES_MALE[task.class] .. (row.depleted and "  |cffff9977No symbols|r" or ""))
         row.spell:SetTexture(icon)
         local status = {}
         if #task.missing > 0 then status[1] = #task.missing .. " missing" end
@@ -162,6 +168,7 @@ local function refresh()
     local snapshot
     snapshot, panel.cache = addon.TrackBuffs(view, now, panel.cache)
     local tasks = addon.BuffReminders(snapshot)
+    local symbols = not view.demo and #tasks > 0 and addon.SymbolCount()
     local offset = moving and 1 or 0
     panel.handle:SetShown(not not moving)
     panel:SetHeight(math.max(1, #tasks + offset) * rowHeight)
@@ -169,7 +176,7 @@ local function refresh()
         local row = panel.rows[i] or rowFrame()
         panel.rows[i] = row
         row:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -(i - 1 + offset) * rowHeight)
-        draw(row, task, now, view)
+        draw(row, task, now, view, symbols)
     end
     for i = #tasks + 1, #panel.rows do retire(panel.rows[i]) end
     panel:SetShown(#tasks > 0 or moving == true)
@@ -209,6 +216,7 @@ local function create()
 
     driver = CreateFrame("Frame")
     driver:SetScript("OnEvent", function(_, event)
+        if event == "BAG_UPDATE_DELAYED" then return refresh() end
         suspended = event == "PLAYER_REGEN_DISABLED"
         if not suspended and not InCombatLockdown() then
             stopDrag()
@@ -236,6 +244,7 @@ local function setEnabled(on)
         driver.elapsed = 0
         driver:RegisterEvent("PLAYER_REGEN_DISABLED")
         driver:RegisterEvent("PLAYER_REGEN_ENABLED")
+        driver:RegisterEvent("BAG_UPDATE_DELAYED")
         driver:Show()
         refresh()
     elseif panel then

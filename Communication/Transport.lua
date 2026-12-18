@@ -68,9 +68,7 @@ function addon.SendStats()
 end
 
 local function snapshot()
-    local count = C_Item.GetItemCount(21177)
-    if issecretvalue(count) then count = 0 end
-    return addon.EncodeSnapshot(addon.live, addon.settings.free, count or 0)
+    return addon.EncodeSnapshot(addon.live, addon.settings.free, addon.SymbolCount() or 0)
 end
 
 -- Rebuild a partial snapshot if an edit changes its remaining payloads.

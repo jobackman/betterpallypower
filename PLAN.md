@@ -153,10 +153,11 @@ Restricted values must not produce Lua errors or false missing-buff warnings.
       with single-target casts. Prefer missing buffs, then earliest expiry.
 - [x] Disable casting in demo and move modes; use secure combat visibility.
 - [x] Check action selection, secure attributes and demo disarming locally.
-- [ ] Validate actual casting, targeting, button visibility and combat
-      lockdown in Forever before adding keybindings.
-- [ ] Add Buff Next only where secure targeting permits it. Provide explicit
-      player buttons when dynamic selection isn't available.
+- [x] Show carried Symbols of Kings on hover. Fall back to a normal blessing
+      at zero and restore Greater Blessings on restock.
+- [ ] Verify reagent depletion, targeting and combat lockdown in Forever.
+
+Casting stays click-only. Buff Next and keybindings are deferred.
 
 **Verify:** Test combat lockdown, roster changes and assignment changes. Never
 change protected attributes in combat or present a stale action as a new one.
