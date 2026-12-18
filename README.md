@@ -85,6 +85,9 @@ Hover anywhere on the tracker to reveal the shortcuts and center grip.
 Drag only the grip to reposition the tracker. Rows stay clickable and
 don't shift when the controls appear.
 
+Turn off **Class-colored backgrounds** for a translucent black fade.
+The colored stripe stays visible in both styles.
+
 The tracker grows downward by default. Choose **Grow upward** to anchor it
 at the bottom instead. Assignments and Settings shortcuts sit at the anchored
 end. Toggle either independently or keep them visible between reminders.

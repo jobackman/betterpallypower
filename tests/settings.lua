@@ -32,6 +32,12 @@ test("native settings and tracker shortcuts control visibility, anchor and hover
     command("demo")
     assert(tracker:IsShown())
     assertEquals("TOPLEFT", tracker.rows[1]:GetPoint())
+    local row = tracker.rows[1]
+    assert(row.tint:IsShown() and boxes.trackerClassColors:GetChecked())
+    boxes.trackerClassColors:Click()
+    assert(not row.tint:IsShown() and row.accent:IsShown() and row.accent:GetWidth() == 4)
+    boxes.trackerClassColors:Click()
+    assert(row.tint:IsShown() and row.accent:IsShown())
     boxes.trackerUp:Click()
     assertEquals("BOTTOMLEFT", tracker:GetPoint())
     assertEquals("BOTTOMLEFT", tracker.settings:GetPoint())

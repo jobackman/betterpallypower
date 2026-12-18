@@ -82,14 +82,14 @@ local function rowFrame()
     local background = row:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints()
     background:SetTexture(rowTexture)
-    background:SetVertexColor(.015, .02, .03, .55)
+    row.background = background
     row.tint = row:CreateTexture(nil, "BORDER")
     row.tint:SetAllPoints()
     row.tint:SetTexture(rowTexture)
     row.tint:SetAlpha(.4)
     row.accent = row:CreateTexture(nil, "ARTWORK")
     -- Sample only the left edge, preserving the row's corner radius.
-    local stripe = 2
+    local stripe = 4
     row.accent:SetPoint("LEFT")
     row.accent:SetSize(stripe, rowHeight)
     row.accent:SetTexture(rowTexture)
@@ -102,9 +102,9 @@ local function rowFrame()
     highlight:Hide()
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(30, 30)
-    row.icon:SetPoint("LEFT", 4, 0)
-    row.label = UI.Label(row, "GameFontNormal", "LEFT", 39, 7)
-    row.status = UI.Label(row, "GameFontHighlightSmall", "LEFT", 39, -7)
+    row.icon:SetPoint("LEFT", 6, 0)
+    row.label = UI.Label(row, "GameFontNormal", "LEFT", 41, 7)
+    row.status = UI.Label(row, "GameFontHighlightSmall", "LEFT", 41, -7)
     row.spell = row:CreateTexture(nil, "ARTWORK")
     row.spell:SetSize(22, 22)
     row.spell:SetPoint("RIGHT", -6, 0)
@@ -158,6 +158,14 @@ local function draw(row, task, now, view, symbols)
     if row.reason then bind(row, nil, nil, nil) end
     local icon, name = UI.Spell(task.spell)
     local color = task.class and RAID_CLASS_COLORS[task.class] or RAID_CLASS_COLORS.PALADIN
+    local colored = addon.settings.trackerClassColors
+    if row.colored ~= colored then
+        row.colored = colored
+        row.tint:SetShown(colored)
+        local base = CreateColor(.015, .02, .03, .55)
+        row.background:SetGradient("HORIZONTAL", colored and base or CreateColor(0, 0, 0, .72),
+            colored and base or CreateColor(0, 0, 0, .32))
+    end
     if row.color ~= color then
         row.color = color
         row.accent:SetVertexColor(color.r, color.g, color.b, .95)

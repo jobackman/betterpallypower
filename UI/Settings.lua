@@ -5,7 +5,7 @@ local page, category
 local defaults = {
     trackerEnabled = false, trackerSolo = true, trackerParty = true,
     trackerRaid = true, trackerBG = true,
-    trackerUp = false, trackerAssignments = true, trackerSettings = true,
+    trackerUp = false, trackerClassColors = true, trackerAssignments = true, trackerSettings = true,
     trackerKeepIcons = false, hideMinimap = false,
 }
 
@@ -62,8 +62,9 @@ function UI.InitSettings()
     check("trackerRaid", "Raids", 268, 138)
     check("trackerBG", "Battlegrounds", 398, 138)
 
-    section("Position and growth", 192)
+    section("Tracker appearance and position", 192)
     check("trackerUp", "Grow upward", 8, 218)
+    check("trackerClassColors", "Class-colored backgrounds", 170, 218)
     local reset = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
     reset:SetPoint("TOPLEFT", 398, -220)
     reset:SetSize(134, 23)

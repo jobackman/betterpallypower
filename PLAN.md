@@ -176,6 +176,8 @@ change protected attributes in combat or present a stale action as a new one.
 - [x] Space rows apart and reveal shortcuts and a dedicated center drag
       handle on tracker hover. Retire lock mode without shifting cast targets.
 - [x] Clip the class stripe and full-row hover glow to the rounded background.
+- [x] Offer class-colored or translucent black row backgrounds, retaining
+      the wider class stripe in both styles.
 - [ ] Extend settings with scale, refresh thresholds, permissions, casting
       preferences and diagnostics.
 - [ ] Evaluate optional seal and Righteous Fury tracking and localization.
