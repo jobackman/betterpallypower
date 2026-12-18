@@ -58,6 +58,6 @@ function addon.PrintSpells(known)
         lines[#lines + 1] = ("%s (ID %d, rank %d)"):format(name, spell.id, spell.rank)
     end
     table.sort(lines)
-    addon.Print("Known blessings and auras: " .. #lines)
+    addon.Print("Live spellbook - known blessings and auras: " .. #lines)
     for _, line in ipairs(lines) do print(line) end
 end

@@ -2,7 +2,12 @@ local addonName, addon = ...
 
 local version = C_AddOns.GetAddOnMetadata(addonName, "Version")
 addon.version = version:sub(1, 1) == "@" and "dev" or version
-addon.live = {}
+addon.live = { assignments = {}, buffs = {} }
+
+-- Only the view switches. Client events always update live data.
+function addon.View()
+    return addon.demo or addon.live
+end
 
 function addon.Print(message)
     print("|cfff58cbaBetter PallyPower|r " .. message)
@@ -46,14 +51,27 @@ end)
 SLASH_BETTERPALLYPOWER1 = "/bpp"
 SlashCmdList.BETTERPALLYPOWER = function(input)
     local command = input:lower():match("^%s*(%S*)")
-    if command == "roster" then
-        addon.PrintRoster(addon.live.roster)
+    if command == "demo" then
+        if addon.demo then
+            addon.demo = nil
+            addon.Print("Demo off. Back to your live group.")
+        else
+            addon.demo = addon.NewDemo(GetTime())
+            local roster = addon.demo.roster
+            addon.Print(("Demo on: %d players, %d paladins."):format(
+                #roster.members, #roster.paladins))
+            print("Two tank overrides and a Kings conflict on mages.")
+            print("Use /bpp roster to inspect or /bpp demo to exit.")
+        end
+    elseif command == "roster" then
+        if addon.demo then addon.Print("Demo roster") end
+        addon.PrintRoster(addon.View().roster)
     elseif command == "spells" then
         addon.PrintSpells(addon.live.spells)
     elseif command == "debug" then
         addon.settings.debug = not addon.settings.debug
         addon.Print(addon.settings.debug and "Debug on." or "Debug off.")
     else
-        addon.Print(addon.version .. " loaded. Commands: roster, spells, debug")
+        addon.Print(addon.version .. " loaded. Commands: demo, roster, spells, debug")
     end
 end

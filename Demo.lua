@@ -1,0 +1,72 @@
+local _, addon = ...
+
+local names = {
+    "Lina Dawn", "Lina Frost", "Rowan Vale", "Mira Bell",
+    "Alden", "Bryn", "Corin", "Dara", "Eryn", "Finn", "Gale", "Hale",
+    "Iris", "Jory", "Kira", "Lark", "Moss", "Nell", "Orin", "Pip",
+    "Quill", "Rosa", "Soren", "Tala", "Una", "Vera", "Wren", "Xara",
+    "Yara", "Zane", "Ash", "Bram", "Cleo", "Dain", "Elin", "Fern",
+    "Glen", "Hope", "Ivor", "Jade",
+}
+local classes = {
+    "WARRIOR", "ROGUE", "PRIEST", "DRUID", "HUNTER", "MAGE", "WARLOCK", "SHAMAN",
+}
+local healers = { PALADIN = true, PRIEST = true, SHAMAN = true, DRUID = true }
+
+local function demoRoster()
+    local members = {}
+    for i, name in ipairs(names) do
+        local class = i <= 4 and "PALADIN" or classes[(i - 5) % #classes + 1]
+        local tank = i == 5 or i == 13
+        members[i] = {
+            guid = "demo-" .. i,
+            name = name,
+            class = class,
+            role = tank and "TANK" or healers[class] and "HEALER" or "DAMAGER",
+            isPlayer = i == 1,
+            leader = i == 2,
+            assistant = i == 1,
+        }
+    end
+    return addon.BuildRoster("raid", members)
+end
+
+function addon.NewDemo(now)
+    local roster = demoRoster()
+    local assignments = {}
+    local defaults = { "WISDOM", "KINGS", "SALVATION", "LIGHT" }
+    for i, paladin in ipairs(roster.paladins) do
+        local row = { aura = addon.auras[i], classes = {}, overrides = {} }
+        for _, class in ipairs(addon.classes) do row.classes[class] = defaults[i] end
+        assignments[paladin.id] = row
+    end
+
+    local mine = assignments[roster.player.id]
+    mine.classes.WARRIOR, mine.classes.ROGUE, mine.classes.HUNTER = "MIGHT", "MIGHT", "MIGHT"
+    -- Two tanks need an exception; two paladins clash on mage Kings.
+    local salvation = assignments[roster.paladins[3].id]
+    for _, member in ipairs(roster.members) do
+        if member.role == "TANK" then salvation.overrides[member.id] = "SANCTUARY" end
+    end
+    assignments[roster.paladins[4].id].classes.MAGE = "KINGS"
+
+    -- Observations for the local paladin, using the same clock as GetTime().
+    local buffs = {}
+    for i, member in ipairs(roster.members) do
+        local buff = { blessing = mine.classes[member.class] }
+        if i == 9 then
+            buff.status = "offline"
+        elseif i == 18 then
+            buff.status = "dead"
+        elseif i == 27 then
+            buff.status = "outOfRange"
+        elseif i % 7 == 0 then
+            buff.status = "missing"
+        else
+            buff.status = "active"
+            buff.expiresAt = now + (i % 6 == 0 and 90 or 3600 - i * 30)
+        end
+        buffs[member.id] = buff
+    end
+    return { demo = true, roster = roster, assignments = assignments, buffs = buffs }
+end

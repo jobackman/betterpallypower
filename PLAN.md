@@ -6,7 +6,8 @@ blessings and auras, and each paladin should see what needs attention.
 
 **Current state:** The scaffold loads in Forever and `/bpp` reports its version.
 Local Forever simulation, GitHub Actions and BigWigs packaging are configured.
-In progress: Phase 1.
+Phase 1 implemented and simulator-tested. Next: verify on the live client and
+begin Phase 2 with passive protocol observation.
 
 Keep this document current as work lands. Check off verified tasks, update the
 current state, and record decisions that change the scope or assumptions below.
@@ -47,11 +48,11 @@ simulator out of CI unless a suitable Forever image becomes available.
 - [x] Track party and raid membership, roles and leadership. Use GUIDs where
       available, full names for synchronization and unambiguous display names.
 - [x] Add a Lua test runner and CI checks independent of release tags.
-- [ ] Add `/bpp demo` to toggle a deterministic simulated 40-player raid.
+- [x] Add `/bpp demo` to toggle a deterministic simulated 40-player raid.
       Include multiple paladins, surnames, individual overrides, conflicting
       assignments, missing and expiring buffs, and unavailable players.
 
-**Verify:** Inspect real roster and spell data through diagnostics. Exercise
+**Live verification pending:** Inspect `/bpp roster` and `/bpp spells` on Forever. Exercise
 the same state model with demo data while solo. Demo mode must never broadcast,
 respond to requests, cast spells or persist simulated assignments. Exiting
 restores the current live view, including roster changes made during the demo.

@@ -6,4 +6,5 @@
 
 Spells.lua
 Roster.lua
+Demo.lua
 Core.lua

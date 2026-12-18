@@ -17,3 +17,12 @@ test("registers and handles /bpp", function()
     assertEquals(true, BetterPallyPowerDB.debug)
     SlashCmdList.BETTERPALLYPOWER("debug")
 end)
+
+test("demo toggles around a live group update without persisting", function()
+    local command = SlashCmdList.BETTERPALLYPOWER
+    command("demo")
+    A_Admin.FireEvent("GROUP_ROSTER_UPDATE")
+    command("roster")
+    command("demo")
+    assertEquals(nil, BetterPallyPowerDB.demo)
+end)

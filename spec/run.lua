@@ -26,6 +26,7 @@ C_AddOns = { GetAddOnMetadata = function() return "@project-version@" end }
 SlashCmdList = {}
 loadModule("Spells.lua")
 loadModule("Roster.lua")
+loadModule("Demo.lua")
 loadModule("Core.lua")
 
 local units = { player = { name = "Lina Dawn", class = "PALADIN", guid = "P1" } }
@@ -97,6 +98,45 @@ test("solo, party and raid scans preserve names and don't duplicate the player",
     raid, size = false, 0
     frame:fire("GROUP_ROSTER_UPDATE")
     assert(not addon.live.roster.byName["Lina Snow-Realm"])
+end)
+
+function GetTime() return 100 end
+
+test("demo covers nine classes, assignments, exceptions and buff states", function()
+    local demo = addon.NewDemo(GetTime())
+    local roster = demo.roster
+    assert(#roster.members == 40 and #roster.paladins == 4)
+    local seen, states = {}, {}
+    for _, member in ipairs(roster.members) do
+        assert(roster.byID[member.id] == member and not member.unit)
+        seen[member.class] = true
+        local buff = demo.buffs[member.id]
+        states[buff.status] = true
+        if buff.expiresAt and buff.expiresAt - GetTime() < 120 then states.expiring = true end
+    end
+    for _, class in ipairs(addon.classes) do assert(seen[class]) end
+    assert(states.active and states.missing and states.expiring)
+    assert(states.dead and states.offline and states.outOfRange)
+    local rows = demo.assignments
+    assert(rows[roster.paladins[3].id].overrides[roster.members[5].id] == "SANCTUARY")
+    assert(rows[roster.paladins[2].id].classes.MAGE == rows[roster.paladins[4].id].classes.MAGE)
+end)
+
+test("demo is disposable and hides, but never replaces, live updates", function()
+    local command = SlashCmdList.BETTERPALLYPOWER
+    command("demo")
+    local demo = addon.View()
+    assert(demo.demo and not BetterPallyPowerDB.demo)
+    demo.assignments[demo.roster.player.id].aura = "FIRE"
+    size = 1
+    frame:fire("GROUP_ROSTER_UPDATE")
+    assert(addon.View() == demo and #demo.roster.members == 40)
+    command("demo")
+    assert(addon.View() == addon.live and addon.View().roster.kind == "party")
+    assert(not next(addon.live.assignments) and not next(addon.live.buffs))
+    command("demo")
+    assert(addon.View().assignments[demo.roster.player.id].aura == "DEVOTION")
+    command("demo")
 end)
 
 print(count .. " tests passed")

@@ -1,7 +1,18 @@
 # Better PallyPower
 
-A WoW Forever addon for coordinating paladin blessings. The initial scaffold
-provides a load check (`/bpp`); blessing management isn't implemented yet.
+A WoW Forever addon for coordinating paladin blessings. The foundation
+tracks your group and spellbook. Assignment sync and UI are not implemented yet.
+
+| Command | Purpose |
+| --- | --- |
+| `/bpp` | Show the version and commands |
+| `/bpp demo` | Toggle a temporary 40-player raid with four paladins |
+| `/bpp roster` | List live or demo members, roles and leadership in chat |
+| `/bpp spells` | List known blessings and auras from your live spellbook |
+| `/bpp debug` | Toggle saved diagnostic logging |
+
+Demo mode is currently a chat preview and test data source, not a window.
+It never changes the real group. Toggle it off to see the latest live roster.
 
 See the [development plan](PLAN.md) for milestones and compatibility notes.
 
@@ -19,8 +30,7 @@ Restart the client, enable Better PallyPower, and run `/bpp`. A source checkout
 reports `dev`. Use `/reload` after Lua edits.
 
 Run `./scripts/unit.sh` with Lua 5.1 for fast checks without the game.
-These also run on branch pushes and pull requests. `/bpp debug` toggles
-saved diagnostic logging in game.
+These also run on branch pushes and pull requests.
 
 ### Local UI simulator (Linux)
 
@@ -43,7 +53,7 @@ WOW_INSTALL_PATH="/path/to/World of Warcraft" ./scripts/test.sh
 Set `BPP_LUA` to run Lua after startup, for example:
 
 ```sh
-BPP_LUA='SlashCmdList.BETTERPALLYPOWER("")' ./scripts/screenshot.sh
+BPP_LUA='SlashCmdList.BETTERPALLYPOWER("demo")' ./scripts/screenshot.sh
 ```
 
 Each run uses a temporary addon directory linked to this checkout and a fresh
