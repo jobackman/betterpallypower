@@ -1,7 +1,8 @@
 local _, addon = ...
 local UI = addon.UI
 local panel
-local width, rowHeight, maxRows = 520, 27, 12
+local width, rowHeight, maxRows = 388, 38, 12
+local buffX, coverageX = 184, 209
 local colors = {
     active = "8fe078", expiring = "ffd100", missing = "ff765e", unknown = "c1b4e2",
     offline = "aaaaaa", dead = "aaaaaa", outOfRange = "aaaaaa", unassigned = "aaaaaa",
@@ -43,6 +44,27 @@ local function label(parent, font, point, x, y, limit)
     return text
 end
 
+local function buffIcon(parent, x, y)
+    local cell = UI.Icon(parent, x, y, 23)
+    cell.timer = UI.Label(cell, "NumberFontNormal", "BOTTOM", 0, -11)
+    cell.mark = UI.Label(cell, "GameFontNormal", "TOPRIGHT", 6, 3, "*")
+    cell.empty = UI.Label(cell, "GameFontDisable", "CENTER", 0, 0, "-")
+    return cell
+end
+
+local function drawBuff(cell, spell, expiry, now, muted, expiring, override)
+    local texture, name = UI.Spell(spell)
+    local timed = texture and expiry and expiry > 0
+    cell.icon:SetTexture(texture)
+    cell.icon:SetDesaturated(not not muted)
+    cell.edge:SetShown(texture ~= nil)
+    cell.empty:SetShown(texture == nil)
+    cell.mark:SetShown(not not override)
+    cell.timer:SetText(timed and timeLeft(expiry, now) or "")
+    cell.timer:SetTextColor(1, expiring and 0.62 or 0.82, 0)
+    return name
+end
+
 local function makeRow(frame, index)
     local row = CreateFrame("Button", nil, frame.Inset)
     row:SetPoint("TOPLEFT", 5, -31 - (index - 1) * rowHeight)
@@ -56,9 +78,10 @@ local function makeRow(frame, index)
     row.expand = row:CreateTexture(nil, "ARTWORK")
     row.expand:SetSize(14, 14)
     row.expand:SetPoint("LEFT", 145, 0)
-    row.spell = label(row, "GameFontHighlightSmall", "LEFT", 168, 0, 154)
-    row.coverage = label(row, "GameFontHighlightSmall", "LEFT", 327, 0, 162)
-    row.timer = label(row, "GameFontHighlightSmall", "RIGHT", -10, 0)
+    row.buff = buffIcon(row, buffX, -2)
+    row.buff:EnableMouse(false) -- the entire class row is one expand target
+    row.coverage = label(row, "GameFontHighlightSmall", "LEFT", coverageX, 0, 150)
+    row.summary = label(row, "GameFontHighlightSmall", "LEFT", coverageX, -8, 150)
     UI.Hover(row)
     return row
 end
@@ -67,25 +90,43 @@ local render
 
 local function classRow(row, frame, group)
     local className = LOCALIZED_CLASS_NAMES_MALE[group.class]
-    local _, spell = UI.Spell(group.spell)
-    if not group.spell and group.assigned > 0 then spell = "Player overrides" end
     local counts = group.counts
+    local hasOverrides
+    for _, target in ipairs(group.targets) do
+        if target.override then hasOverrides = true break end
+    end
+    local spell = drawBuff(row.buff, group.spell, group.nextExpiry, frame.now,
+        group.active == 0, counts.expiring ~= nil, hasOverrides)
+    if not group.spell and hasOverrides then spell = "Player overrides" end
     row.tint:Show()
     row.icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
     row.icon:SetTexCoord(unpack(CLASS_ICON_TCOORDS[group.class]))
     row.expand:SetTexture(frame.expanded == group.class and "Interface\\Buttons\\UI-MinusButton-Up"
         or "Interface\\Buttons\\UI-PlusButton-Up")
     row.expand:Show()
+    row.name:SetPoint("LEFT", 34, 0)
     row.name:SetText(className)
-    row.spell:SetText(spell)
     local coverage = group.assigned > 0 and ("%d/%d active"):format(group.active, group.assigned) or "No assignment"
     local status = counts.missing and "missing" or counts.unknown and "unknown" or counts.expiring and "expiring"
     row.coverage:SetText(status and color(coverage, status) or coverage)
-    row.timer:SetText(group.nextExpiry and timeLeft(group.nextExpiry, frame.now) or "")
+    local notes = {}
+    local function note(count, text)
+        if count and count > 0 and #notes < 2 then notes[#notes + 1] = count .. " " .. text end
+    end
+    note(counts.missing, "missing")
+    note(counts.expiring, "expiring")
+    note(counts.unknown, "unknown")
+    note((counts.offline or 0) + (counts.dead or 0) + (counts.outOfRange or 0), "unavailable")
+    row.coverage:SetPoint("LEFT", coverageX, #notes > 0 and 6 or 0)
+    row.summary:SetText(table.concat(notes, "  •  "))
     local detail = {}
     for _, key in ipairs(statuses) do
         if counts[key] then detail[#detail + 1] = ("%s: %d"):format(labels[key], counts[key]) end
     end
+    if group.nextExpiry then
+        detail[#detail + 1] = "\nNext class expiry: " .. timeLeft(group.nextExpiry, frame.now)
+    end
+    if hasOverrides then detail[#detail + 1] = "* Includes player overrides." end
     row.tip = className .. " - " .. spell
     row.detail = table.concat(detail, "\n") .. "\n\nClick to show or hide players."
     row:SetScript("OnClick", function()
@@ -95,17 +136,20 @@ local function classRow(row, frame, group)
 end
 
 local function playerRow(row, frame, target)
-    local icon, spell = UI.Spell(target.spell)
+    local buff = target.buff
+    local active = buff.status == "active" or buff.status == "expiring"
+    local spell = drawBuff(row.buff, target.spell, buff.expiresAt, frame.now,
+        not active, buff.status == "expiring", target.override)
     row.tint:Hide()
-    row.icon:SetTexture(icon)
-    row.icon:SetTexCoord(0.055, 0.945, 0.055, 0.945)
+    row.icon:SetTexture(nil)
     row.expand:Hide()
+    row.name:SetPoint("LEFT", 44, 0)
     row.name:SetText("|cffffffff" .. target.name .. "|r")
-    row.spell:SetText(spell .. (target.override and " *" or ""))
-    row.coverage:SetText(describe(target.buff, frame.now))
-    row.timer:SetText("")
+    row.coverage:SetPoint("LEFT", coverageX, 0)
+    row.coverage:SetText(color(labels[buff.status], buff.status))
+    row.summary:SetText("")
     row.tip = target.name
-    row.detail = spell .. (target.override and " (override)" or "") .. "\n" .. describe(target.buff, frame.now)
+    row.detail = spell .. (target.override and " (override)" or "") .. "\n" .. describe(buff, frame.now)
     row:SetScript("OnClick", nil)
 end
 
@@ -132,9 +176,15 @@ render = function(frame)
     end
     for i = visible + 1, #frame.rows do frame.rows[i]:Hide() end
 
-    local _, aura = UI.Spell(snapshot.aura)
-    frame.aura:SetText(snapshot.isPaladin and ("Your aura: " .. aura) or "Your assignments")
-    frame.auraState:SetText(snapshot.auraBuff and describe(snapshot.auraBuff, frame.now) or "")
+    local aura = snapshot.auraBuff
+    local active = aura and (aura.status == "active" or aura.status == "expiring")
+    frame.auraIcon.tip = drawBuff(frame.auraIcon, snapshot.aura, aura and aura.expiresAt, frame.now,
+        not active, aura and aura.status == "expiring")
+    frame.auraIcon.detail = aura and describe(aura, frame.now) or "No aura assigned."
+    frame.auraIcon:SetShown(not not snapshot.isPaladin)
+    frame.aura:SetText(snapshot.isPaladin and "Your aura" or "Your assignments")
+    frame.auraState:SetText(aura and color(labels[aura.status], aura.status)
+        or snapshot.isPaladin and "Unassigned" or "")
     frame.empty:SetShown(visible == 0)
     frame.footer:SetText(#entries > maxRows and ("Scroll: %d–%d of %d"):format(
         frame.offset + 1, frame.offset + visible, #entries) or "Click a class to see individual buffs.")
@@ -158,13 +208,13 @@ local function create()
     backing:SetColorTexture(0.055, 0.05, 0.045, 1)
     frame:SetToplevel(true)
     frame.rows, frame.cache, frame.offset = {}, {}, 0
-    frame.aura = label(frame, "GameFontNormal", "TOPLEFT", 68, -34)
-    frame.auraState = label(frame, "GameFontHighlightSmall", "TOPLEFT", 68, -50)
+    frame.auraIcon = buffIcon(frame, 79, -30)
+    frame.aura = label(frame, "GameFontNormal", "TOPLEFT", 98, -31)
+    frame.auraState = label(frame, "GameFontHighlightSmall", "TOPLEFT", 98, -47)
     frame.mode = label(frame, "GameFontNormal", "TOPRIGHT", -20, -34)
     label(frame.Inset, "GameFontNormalSmall", "TOPLEFT", 39, -11):SetText("Class / Player")
-    label(frame.Inset, "GameFontNormalSmall", "TOPLEFT", 173, -11):SetText("Assigned blessing")
-    label(frame.Inset, "GameFontNormalSmall", "TOPLEFT", 332, -11):SetText("Coverage")
-    label(frame.Inset, "GameFontNormalSmall", "TOPRIGHT", -16, -11):SetText("Next expiry")
+    label(frame.Inset, "GameFontNormalSmall", "TOP", 0, -11):SetText("Buff")
+    label(frame.Inset, "GameFontNormalSmall", "TOPLEFT", coverageX + 5, -11):SetText("Coverage")
     frame.empty = UI.Label(frame.Inset, "GameFontHighlight", "TOP", 0, -40, "Only paladins have personal buff assignments.")
     frame.footer = label(frame, "GameFontHighlightSmall", "BOTTOMLEFT", 17, 12)
     frame:EnableMouseWheel(true)

@@ -75,14 +75,16 @@ live roster. Closing the window also leaves demo mode so sync isn't left paused.
 
 Open it with `/bpp tracker` or the minimap right-click menu. The tracker shows
 your assigned blessings for classes in the group and whether your assigned
-aura is active. Click a class to see individual players and their overrides.
-Coverage counts matching normal or Greater Blessings from any caster;
-**Next expiry** is the earliest readable timer in that class. Buffs with two
-minutes or less remaining are marked **Expiring**.
+aura is active. Click a class to see who needs a rebuff before a pull. Coverage counts
+matching normal or Greater Blessings from any caster. The timer under the
+class buff icon is the next confirmed expiry in that class, including
+overrides; an expanded player's icon shows their own timer. Hover for the
+spell name and details. Buffs with two minutes or less remaining are
+marked **Expiring**.
 
 When the client restricts aura data, the tracker shows **Unknown** rather
-than **Missing**. A last-seen timer is only an estimate: it does not count
-as active coverage. Offline, dead, and players outside the client's group
+than **Missing**. A last-seen timer is only an estimate: it appears in the tooltip and does
+not count as active coverage. Offline, dead, and players outside the client's group
 range check have separate statuses. The tracker is read-only and scans only
 while open.
 
