@@ -4,7 +4,7 @@ test("snapshot encodes ranks, empty cells, overrides and free assignment", funct
     local live = addon.NewDemo(0)
     local row = live.assignments[live.roster.player.id]
     live.spells = { MIGHT = { rank = 6 }, DEVOTION = { rank = 7 } }
-    row.classes.SHAMAN = nil
+    row.classes.WARLOCK, row.classes.SHAMAN = "WISDOM", nil
     row.overrides[live.roster.members[2].id] = "LIGHT"
     local messages = addon.EncodeSnapshot(live, false, 23)
     assert(messages[1] == "SELF nn60nnnnnnnn@22111211n")

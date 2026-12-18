@@ -27,6 +27,7 @@ SlashCmdList = {}
 loadModule("Spells.lua")
 loadModule("Roster.lua")
 loadModule("Demo.lua")
+loadModule("AssignmentWarnings.lua")
 loadModule("Communication/Protocol.lua")
 loadModule("Communication/Encode.lua")
 loadModule("Communication/Observer.lua")
@@ -53,6 +54,7 @@ local secret = {}
 function issecretvalue(value) return value == secret end
 function IsInRaid() return raid end
 function GetNumGroupMembers() return size end
+function GetRaidRosterInfo(i) return nil, nil, i == 3 and secret or 2 end
 function GetNumSubgroupMembers() return size end
 function GetUnitName(unit) return units[unit].name end
 function UnitClass(unit) return nil, units[unit].class end
@@ -124,7 +126,8 @@ test("solo, party and raid scans preserve names and don't duplicate the player",
     local group = addon.live.roster
     assert(group.kind == "raid" and #group.members == 3 and #group.paladins == 2)
     assert(group.player.unit == "raid2" and group.members[1].role == "HEALER")
-    assert(group.byID["Max Stone"].assistant)
+    assert(group.byID["Max Stone"].assistant and not group.byID["Max Stone"].subgroup)
+    assert(group.player.subgroup == 2)
     units.raid3.name = secret
     frame:fire("UNIT_NAME_UPDATE", "raid3")
     assert(#addon.live.roster.members == 2)
@@ -170,6 +173,7 @@ test("demo is disposable and hides, but never replaces, live updates", function(
     command("demo")
 end)
 
+assert(loadfile("spec/assignments.lua"))(addon, test)
 assert(loadfile("spec/protocol.lua"))(addon, test)
 assert(loadfile("spec/encode.lua"))(addon, test)
 

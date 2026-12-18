@@ -33,6 +33,12 @@ local function makeRow(parent, index)
     return row
 end
 
+local function warn(frame, detail, heading, body)
+    frame.warning:SetShown(body ~= nil)
+    if not body then return detail end
+    return detail .. "\n\n|cffffd100" .. heading .. "|r\n" .. body
+end
+
 local function spellCell(cell, key, detail)
     local row = cell:GetParent()
     cell.caster, cell.roster = row.caster, row.roster
@@ -40,7 +46,8 @@ local function spellCell(cell, key, detail)
     if row.locked then
         detail = detail .. "\n\n|cffaaaaaaRead only: " .. row.locked .. "|r"
     else
-        detail = detail .. "\n\n|cffffd100Click to choose  •  Right-click to clear\nScroll to cycle|r"
+        detail = detail .. "\n\n|cffffd100Click to choose" ..
+            (key and "  •  Right-click to clear" or "") .. "\nScroll to cycle|r"
     end
     local texture, name = UI.Spell(key)
     cell.tip, cell.detail = name, detail
@@ -54,7 +61,7 @@ end
 
 local roles = { TANK = "Tank", HEALER = "Healer", DAMAGER = "Damage" }
 
-local function drawRow(row, player, assignment, index, roster)
+local function drawRow(row, player, assignment, index, roster, warnings)
     row:Show()
     row.caster, row.roster = player.id, roster
     row.locked = not addon.demo and addon.EditBlock(player) or nil
@@ -74,7 +81,14 @@ local function drawRow(row, player, assignment, index, roster)
     row.role:SetText(role ~= "" and role or roles[player.role] or "Paladin")
     row.tip = player.name
     row.detail = assignment and "Hover over an icon to inspect its assignment." or "No assignments received."
-    spellCell(row.aura, assignment and assignment.aura, player.name .. " - Aura")
+    local overlapping = warnings.auras[player.id]
+    local auraWarning
+    if overlapping then
+        local scope = roster.kind == "raid" and ("raid subgroup %d"):format(player.subgroup) or "this party"
+        auraWarning = "Also assigned in " .. scope .. ": " .. table.concat(overlapping, ", ")
+    end
+    local auraDetail = warn(row.aura, player.name .. " - Aura", "Overlapping aura", auraWarning)
+    spellCell(row.aura, assignment and assignment.aura, auraDetail)
     local exceptions = {}
     if assignment then
         for id, blessing in pairs(assignment.overrides) do
@@ -87,6 +101,7 @@ local function drawRow(row, player, assignment, index, roster)
             end
         end
     end
+    local duplicates = warnings.blessings[player.id] or {}
     for i, class in ipairs(addon.classes) do
         local key = assignment and assignment.classes[class]
         local detail = player.name .. " - " .. LOCALIZED_CLASS_NAMES_MALE[class]
@@ -95,6 +110,19 @@ local function drawRow(row, player, assignment, index, roster)
             table.sort(list)
             detail = detail .. "\n\n|cffffd100Player overrides|r\n" .. table.concat(list, "\n")
         end
+        local conflicts
+        if duplicates[class] then
+            conflicts = {}
+            for _, blessing in ipairs(addon.blessings) do
+                local targets = duplicates[class][blessing]
+                if targets then
+                    local _, name = UI.Spell(blessing)
+                    conflicts[#conflicts + 1] = name .. ": " .. table.concat(targets, ", ")
+                end
+            end
+        end
+        detail = warn(row.cells[i], detail, "Duplicate blessings",
+            conflicts and table.concat(conflicts, "\n"))
         spellCell(row.cells[i], key, detail)
         row.cells[i].count:SetText(list and #list or "")
     end
@@ -126,6 +154,7 @@ local function refresh(frame)
         (addon.Partner() ~= nil or not addon.SendBlock())
     updateCooldown(frame)
 
+    local warnings = addon.AssignmentWarnings(roster, view.assignments)
     local counts, overrides = {}, 0
     for _, member in ipairs(roster.members) do
         counts[member.class] = (counts[member.class] or 0) + 1
@@ -135,6 +164,9 @@ local function refresh(frame)
         header.count:SetText(counts[class] or "")
         header:SetAlpha(counts[class] and 1 or 0.45)
         header.detail = ("Group members: %d"):format(counts[class] or 0)
+        local missing = count > 0 and warnings.missing[class] or nil
+        header.detail = warn(header, header.detail, "No blessing assigned",
+            missing and ("%d of %d: %s"):format(#missing, counts[class], table.concat(missing, ", ")))
         if counts[class] then header.detail = header.detail .. "\nClick to manage player overrides." end
     end
     for _, paladin in ipairs(roster.paladins) do
@@ -147,7 +179,7 @@ local function refresh(frame)
         local row = frame.rows[i] or makeRow(frame.Inset, i)
         frame.rows[i] = row
         local player = roster.paladins[i + frame.offset]
-        drawRow(row, player, view.assignments[player.id], i, roster)
+        drawRow(row, player, view.assignments[player.id], i, roster, warnings)
     end
     for i = visible + 1, #frame.rows do frame.rows[i]:Hide() end
     frame.empty:SetShown(count == 0)
@@ -176,6 +208,7 @@ local function create()
         header.icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
         header.icon:SetTexCoord(unpack(CLASS_ICON_TCOORDS[class]))
         header.class = class
+        header.warning = UI.WarningBadge(header)
         header.tip = LOCALIZED_CLASS_NAMES_MALE[class]
         header:SetScript("OnClick", UI.ChooseTarget)
         header:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")

@@ -31,6 +31,30 @@ test("demo displays four paladins and clears stale cells when returning live", f
     frame:Hide()
 end)
 
+test("assignment badges update after clears and new assignments", function()
+    command("demo")
+    local frame = BetterPallyPowerFrame
+    local mine, other = frame.rows[1], frame.rows[4]
+    local mage, warlock = 7, 8
+    assert(mine.aura.warning:IsShown() and other.aura.warning:IsShown())
+    assert(mine.aura.detail:find("Mira Bell"))
+    assert(frame.rows[2].cells[mage].warning:IsShown() and other.cells[mage].warning:IsShown())
+    assert(frame.headers[warlock].warning:IsShown() and frame.headers[warlock].detail:find("4 of 4"))
+    assert(not frame.headers[mage].warning:IsShown() and not mine.cells[warlock].warning:IsShown())
+
+    other.aura:Click("RightButton")
+    other.cells[mage]:Click("RightButton")
+    assert(not mine.aura.warning:IsShown() and not other.aura.warning:IsShown())
+    assert(not frame.rows[2].cells[mage].warning:IsShown() and not other.cells[mage].warning:IsShown())
+
+    mine.cells[warlock]:Click("LeftButton")
+    local menu = BetterPallyPowerMenu
+    assert(not menu.buttons[#menu.entries]:IsEnabled())
+    menu.buttons[3]:Click()
+    assert(not frame.headers[warlock].warning:IsShown())
+    frame:Hide()
+end)
+
 test("refresh shows the shared request cooldown", function()
     command("")
     local button = BetterPallyPowerFrame.refresh

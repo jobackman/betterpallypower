@@ -55,7 +55,11 @@ The window uses Blizzard's portrait frame. Drag it to move, scroll outside
 the spell cells to navigate
 groups with more than eight paladins, and hover icons for details. Header
 numbers count players of that class; numbers on blessings indicate individual
-overrides. The highlighted row is yours.
+overrides. The highlighted row is yours. Warning badges identify duplicate
+blessings on the same players (after overrides), matching auras in the same
+party or raid subgroup, and classes with players who have no blessing
+assigned. Hover a badge's cell or header for details. These warnings describe
+assignments, not active buffs; an empty cell alone is not a warning.
 
 To override a class blessing, click the class icon in the header. Hover or
 click a player to open an attached menu. If multiple paladins are editable,

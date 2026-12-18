@@ -68,6 +68,15 @@ function UI.Icon(parent, x, y, size)
     return cell
 end
 
+function UI.WarningBadge(cell)
+    local badge = cell:CreateTexture(nil, "OVERLAY", nil, 1)
+    badge:SetTexture("Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew")
+    badge:SetSize(14, 14)
+    badge:SetPoint("TOPRIGHT", 5, 5)
+    badge:Hide()
+    return badge
+end
+
 function UI.Button(parent, width, text, action)
     local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     button:SetSize(width, 23)

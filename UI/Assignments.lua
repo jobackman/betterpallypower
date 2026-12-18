@@ -4,11 +4,21 @@ local UI = addon.UI
 -- Demo interactions never enter the live edit or transport code. A menu
 -- opened before a roster or demo change must not act on a different group.
 local function commit(roster, id, key, value, targetID)
-    if addon.View().roster ~= roster then
+    local view = addon.View()
+    if view.roster ~= roster then
         return addon.Print("Roster changed. Select the assignment again.")
     end
-    if addon.demo then
-        local row = addon.demo.assignments[id]
+    local row = view.assignments[id]
+    if value == nil then
+        local current
+        if row then
+            if key == "AURA" then current = row.aura
+            elseif key == "OVERRIDE" then current = row.overrides[targetID]
+            else current = row.classes[key] end
+        end
+        if not current then return end
+    end
+    if view.demo then
         if key == "AURA" then
             row.aura = value
         elseif key == "OVERRIDE" then
@@ -30,6 +40,7 @@ local function spellOptions(roster, id, key, current, targetID)
         local texture, name = UI.Spell(value)
         entries[#entries + 1] = {
             icon = texture, text = value and name or "Clear assignment", checked = current == value,
+            disabled = value == nil and current == nil,
             action = function() commit(roster, id, key, value, targetID) end,
         }
     end
@@ -113,6 +124,7 @@ end
 function UI.AssignmentCell(row, x, key)
     local cell = UI.Icon(row, x, -8, 32)
     cell.key = key
+    cell.warning = UI.WarningBadge(cell)
     cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     cell:SetScript("OnClick", click)
     cell:EnableMouseWheel(true)

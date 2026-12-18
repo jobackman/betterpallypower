@@ -118,8 +118,10 @@ and clear labels so the manager fits alongside the native UI.
 - [x] Filter unavailable Forever blessings and Sanctity Aura without changing
       PLPWR slots. Oath of Light (1328548) is a separate single-target talent,
       not evidence of Blessing of Light. Consider separate Oath tracking later.
-- [ ] Flag duplicate blessings, overlapping auras and unassigned cells.
-      Add refresh and permission-aware clear actions.
+- [x] Flag duplicate effective blessings, overlapping subgroup auras and
+      uncovered class members. Leave intentionally empty cells neutral.
+- [x] Add refresh and permission-aware clears. Skip clearing already empty
+      assignments and recheck permissions before sending edits.
 
 **Live layout:** The three-player party showed both paladin rows, the player's
 highlight, leadership and correct class counts. Refresh now disables and counts

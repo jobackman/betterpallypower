@@ -23,6 +23,7 @@ local function demoRoster()
             name = name,
             class = class,
             role = tank and "TANK" or healers[class] and "HEALER" or "DAMAGER",
+            subgroup = math.ceil(i / 5),
             isPlayer = i == 1,
             leader = i == 2,
             assistant = i == 1,
@@ -37,7 +38,9 @@ function addon.NewDemo(now)
     local defaults = { "WISDOM", "KINGS", "MIGHT" }
     for i, paladin in ipairs(roster.paladins) do
         local row = { aura = addon.auras[i], classes = {}, overrides = {} }
-        for _, class in ipairs(addon.classes) do row.classes[class] = defaults[i] end
+        for _, class in ipairs(addon.classes) do
+            if class ~= "WARLOCK" then row.classes[class] = defaults[i] end
+        end
         assignments[paladin.id] = row
     end
 
@@ -50,7 +53,9 @@ function addon.NewDemo(now)
     for _, member in ipairs(roster.members) do
         if member.role == "TANK" then third.overrides[member.id] = "SACRIFICE" end
     end
-    assignments[roster.paladins[4].id].classes.MAGE = "KINGS"
+    local fourth = assignments[roster.paladins[4].id]
+    fourth.classes.MAGE = "KINGS"
+    fourth.aura = mine.aura
 
     -- Observations for the local paladin, using the same clock as GetTime().
     local buffs = {}

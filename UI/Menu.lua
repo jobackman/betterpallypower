@@ -35,6 +35,7 @@ local function item(parent, index)
         if self.entry.submenu then openChild(parent, self) end
     end)
     button:SetScript("OnClick", function(self)
+        if self.entry.disabled then return end
         if self.entry.submenu then return openChild(parent, self) end
         local entry, owner = self.entry, menu.owner
         UI.CloseMenu()
@@ -58,6 +59,9 @@ local function draw(frame)
         button.label:SetPoint("LEFT", left, 0)
         button.label:SetWidth(frame:GetWidth() - 42 - left - right)
         button.label:SetText(entry.text)
+        local color = entry.disabled and 0.5 or 1
+        button.label:SetTextColor(color, color, color)
+        button:SetEnabled(not entry.disabled)
         button.arrow:SetShown(entry.submenu ~= nil)
         button.check:SetPoint("RIGHT", -right, 0)
         button.check:SetShown(entry.checked == true)

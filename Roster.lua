@@ -50,7 +50,13 @@ function addon.ScanRoster()
     for i = raid and 1 or 0, count do
         local unit = i == 0 and "player" or (raid and "raid" or "party") .. i
         local member = readMember(unit)
-        if member then members[#members + 1] = member end
+        if member then
+            if raid then
+                local _, _, subgroup = GetRaidRosterInfo(i)
+                member.subgroup = readable(subgroup)
+            end
+            members[#members + 1] = member
+        end
     end
     return addon.BuildRoster(raid and "raid" or count > 0 and "party" or "solo", members)
 end
