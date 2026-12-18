@@ -46,7 +46,7 @@ events:SetScript("OnEvent", function(self, event, name, ...)
     elseif event == "PLAYER_LOGOUT" then
         addon.SaveForReload()
     elseif event == "CHAT_MSG_ADDON" then
-        addon.Observe(name, ...)
+        if addon.Observe(name, ...) then addon.UI.Refresh() end
     elseif event == "SPELLS_CHANGED" then
         addon.live.spells = addon.ScanSpells()
     else
@@ -55,29 +55,37 @@ events:SetScript("OnEvent", function(self, event, name, ...)
         addon.live.roster = addon.ScanRoster()
         addon.PruneObserver()
         addon.UpdateTransport()
+        addon.UI.Refresh()
         if addon.settings.debug then
             addon.Print(event .. ": " .. #addon.live.roster.members .. " group members")
         end
     end
 end)
 
+function addon.ExitDemo()
+    if not addon.demo then return end
+    addon.demo = nil
+    addon.UpdateTransport()
+    addon.Print("Demo off. Back to your live group.")
+end
+
 SLASH_BETTERPALLYPOWER1 = "/bpp"
 SlashCmdList.BETTERPALLYPOWER = function(input)
     local command, args = input:match("^%s*(%S*)%s*(.-)%s*$")
     command = command:lower()
-    if command == "demo" then
+    if command == "" then
+        addon.UI.Toggle()
+    elseif command == "demo" then
         if addon.demo then
-            addon.demo = nil
-            addon.Print("Demo off. Back to your live group.")
+            addon.ExitDemo()
         else
             addon.demo = addon.NewDemo(GetTime())
             local roster = addon.demo.roster
             addon.Print(("Demo on: %d players, %d paladins."):format(
                 #roster.members, #roster.paladins))
-            print("Two tank overrides and a Kings conflict on mages.")
-            print("Use /bpp roster to inspect or /bpp demo to exit.")
+            addon.UpdateTransport()
         end
-        addon.UpdateTransport()
+        addon.UI.Open()
     elseif command == "mode" then
         local mode = args:lower()
         if mode ~= "auto" and mode ~= "passive" then
@@ -85,10 +93,12 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
         end
         addon.settings.passive = mode == "passive"
         addon.UpdateTransport()
+        addon.UI.Refresh()
         addon.PrintSync()
     elseif command == "assign" or command == "aura" or command == "override" or command == "free" then
         local _, message = addon.EditCommand(command, args)
         addon.Print(message)
+        addon.UI.Refresh()
     elseif command == "refresh" then
         local ok, reason = addon.Refresh(true)
         addon.Print(ok and "Sync queued." or reason)

@@ -2,11 +2,12 @@
 
 A WoW Forever addon for coordinating paladin blessings. The foundation
 tracks your group and spellbook and synchronizes with PallyPower.
-Graphical controls are not implemented yet.
+The assignment window currently displays assignments; edits use slash commands.
 
 | Command | Purpose |
 | --- | --- |
-| `/bpp` | Show the version and commands |
+| `/bpp` | Toggle the assignment manager |
+| `/bpp help` | Show the version and commands |
 | `/bpp demo` | Toggle a temporary 40-player raid with four paladins |
 | `/bpp roster` | List live or demo members, roles and leadership in chat |
 | `/bpp spells` | List known blessings and auras from your live spellbook |
@@ -35,8 +36,13 @@ Blessings: wisdom, might, kings, salvation, light, sanctuary, sacrifice.
 Auras: devotion, retribution, concentration, shadow, frost, fire, sanctity.
 These are protocol names; assignment doesn't check spell availability or cast.
 
-Demo mode is currently a chat preview and test data source, not a window.
-It never changes the real group. Toggle it off to see the latest live roster.
+The window uses Blizzard's portrait frame. Drag it to move, scroll through
+groups with more than eight paladins, and hover icons for details. Header
+numbers count players of that class; numbers on blessings indicate individual
+overrides. The highlighted row is yours.
+
+Use `/bpp demo` to preview a simulated raid. Exit Demo restores the current
+live roster. Closing the window also leaves demo mode so sync isn't left paused.
 
 See the [development plan](PLAN.md) for milestones and compatibility notes.
 
@@ -92,8 +98,8 @@ as **BetterPallyPower**. The folder name must match `BetterPallyPower.toc`.
 ln -s "$PWD" "/path/to/Interface/AddOns/BetterPallyPower"
 ```
 
-Restart the client, enable Better PallyPower, and run `/bpp`. A source checkout
-reports `dev`. Use `/reload` after Lua edits.
+Restart the client, enable Better PallyPower, and run `/bpp`. In a source
+checkout `/bpp help` reports `dev`. Use `/reload` after Lua edits.
 
 Run `./scripts/unit.sh` with Lua 5.1 for fast checks without the game.
 These also run on branch pushes and pull requests.

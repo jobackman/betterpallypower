@@ -168,6 +168,7 @@ function addon.Observe(tag, message, channel, source)
         addon.Print(("%s %s from %s: %s"):format(channel,
             packet and packet.op or "unknown/malformed", sender.name, result))
     end
+    return accepted
 end
 
 function addon.PrintSync()

@@ -1,0 +1,197 @@
+local _, addon = ...
+local UI = addon.UI
+local panel
+local width, rowHeight, maxRows = 670, 48, 8
+local auraX, firstClassX, pitch = 183, 241, 48
+
+local function classX(index)
+    return firstClassX + (index - 1) * pitch
+end
+
+local function makeRow(parent, index)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetPoint("TOPLEFT", 0, -49 - (index - 1) * rowHeight)
+    row:SetSize(width - 10, rowHeight)
+    row.tint = UI.Fill(row, 0, 0, 0, 0)
+    row.tint:ClearAllPoints()
+    row.tint:SetPoint("TOPLEFT", 5, 0)
+    row.tint:SetPoint("BOTTOMRIGHT", -5, 0)
+    row.name = UI.Label(row, "GameFontNormal", "LEFT", 19, 7)
+    row.name:SetWidth(135)
+    row.name:SetJustifyH("LEFT")
+    row.name:SetWordWrap(false)
+    row.name:SetTextColor(0.96, 0.55, 0.73)
+    row.role = UI.Label(row, "GameFontHighlightSmall", "LEFT", 19, -9)
+    row.aura = UI.Icon(row, auraX, -8, 32)
+    row.cells = {}
+    for i = 1, #addon.classes do
+        local cell = UI.Icon(row, classX(i), -8, 32)
+        cell.count = UI.Label(cell, "NumberFontNormal", "BOTTOMRIGHT", 3, -2)
+        row.cells[i] = cell
+    end
+    UI.Hover(row)
+    return row
+end
+
+local function spellCell(cell, key, detail)
+    local texture, name = UI.Spell(key)
+    cell.tip, cell.detail = name, detail
+    cell.icon:SetTexture(texture)
+    cell.edge:SetShown(texture ~= nil)
+    if not texture and not cell.empty then
+        cell.empty = UI.Label(cell, "GameFontDisable", "CENTER", 0, 0, "-")
+    end
+    if cell.empty then cell.empty:SetShown(not texture) end
+end
+
+local roles = { TANK = "Tank", HEALER = "Healer", DAMAGER = "Damage" }
+
+local function drawRow(row, player, assignment, index, roster)
+    row:Show()
+    row.name:SetText(player.name)
+    local role = player.leader and "Leader" or player.assistant and "Assistant" or ""
+    if player.isPlayer then
+        row.tint:SetColorTexture(0.78, 0.53, 0.09, 0.095)
+        role = role == "" and "You" or "You  -  " .. role
+        row.role:SetTextColor(1, 0.82, 0)
+    else
+        row.tint:SetColorTexture(0.8, 0.77, 0.72, index % 2 == 0 and 0.035 or 0)
+        row.role:SetTextColor(0.78, 0.78, 0.78)
+    end
+    row.role:SetText(role ~= "" and role or roles[player.role] or "Paladin")
+    row.tip = player.name
+    row.detail = assignment and "Hover over an icon to inspect its assignment." or "No assignments received."
+    spellCell(row.aura, assignment and assignment.aura, player.name .. " - Aura")
+    local exceptions = {}
+    if assignment then
+        for id, blessing in pairs(assignment.overrides) do
+            local target = roster.byID[id]
+            if target then
+                local _, name = UI.Spell(blessing)
+                local list = exceptions[target.class] or {}
+                list[#list + 1] = target.name .. ": " .. name
+                exceptions[target.class] = list
+            end
+        end
+    end
+    for i, class in ipairs(addon.classes) do
+        local key = assignment and assignment.classes[class]
+        local detail = player.name .. " - " .. LOCALIZED_CLASS_NAMES_MALE[class]
+        local list = exceptions[class]
+        if list then
+            table.sort(list)
+            detail = detail .. "\n\n|cffffd100Player overrides|r\n" .. table.concat(list, "\n")
+        end
+        spellCell(row.cells[i], key, detail)
+        row.cells[i].count:SetText(list and #list or "")
+    end
+end
+
+local function refresh(frame)
+    local view = addon.View()
+    local roster = view.roster
+    local count = #roster.paladins
+    local visible = math.min(count, maxRows)
+    frame.offset = math.min(frame.offset, count - visible)
+    frame:SetHeight(158 + math.max(visible, 1) * rowHeight)
+    frame.summary:SetText(("%s  |  %d %s  |  %d %s"):format(
+        roster.kind == "raid" and "Raid" or roster.kind == "party" and "Party" or "Solo",
+        #roster.members, #roster.members == 1 and "player" or "players",
+        count, count == 1 and "paladin" or "paladins"))
+    local mode = view.demo and "Demo raid" or addon.Partner() and "PallyPower"
+        or addon.SendBlock() and "Receive only" or "Group sync"
+    frame.mode:SetText(mode)
+    frame.preview:SetText(view.demo and "Exit Demo" or "Demo")
+    frame.refresh:SetEnabled(not view.demo and roster.kind ~= "solo" and
+        (addon.Partner() ~= nil or not addon.SendBlock()))
+
+    local counts, overrides = {}, 0
+    for _, member in ipairs(roster.members) do
+        counts[member.class] = (counts[member.class] or 0) + 1
+    end
+    for i, class in ipairs(addon.classes) do
+        local header = frame.headers[i]
+        header.count:SetText(counts[class] or "")
+        header:SetAlpha(counts[class] and 1 or 0.45)
+        header.detail = ("Group members: %d"):format(counts[class] or 0)
+    end
+    for _, paladin in ipairs(roster.paladins) do
+        local assignment = view.assignments[paladin.id]
+        if assignment then
+            for _ in pairs(assignment.overrides) do overrides = overrides + 1 end
+        end
+    end
+    for i = 1, visible do
+        local row = frame.rows[i] or makeRow(frame.Inset, i)
+        frame.rows[i] = row
+        local player = roster.paladins[i + frame.offset]
+        drawRow(row, player, view.assignments[player.id], i, roster)
+    end
+    for i = visible + 1, #frame.rows do frame.rows[i]:Hide() end
+    frame.empty:SetShown(count == 0)
+    local status = ("Player overrides: %d"):format(overrides)
+    if count > maxRows then
+        status = status .. ("   |   Scroll: %d-%d of %d"):format(frame.offset + 1, frame.offset + visible, count)
+    end
+    frame.info:SetText(status)
+end
+
+local function create()
+    local frame = UI.Window("BetterPallyPowerFrame", "Better PallyPower", width, 350)
+    frame.offset, frame.rows, frame.headers = 0, {}, {}
+    frame.summary = UI.Label(frame, "GameFontNormal", "TOPLEFT", 68, -34)
+    frame.mode = UI.Label(frame, "GameFontNormal", "TOPRIGHT", -20, -34)
+    local inset = frame.Inset
+    UI.Label(inset, "GameFontNormal", "TOPLEFT", 19, -20, "Paladin")
+    UI.Label(inset, "GameFontNormal", "TOP", auraX - (width - 10) / 2, -20, "Aura")
+    local divider = inset:CreateTexture(nil, "BORDER")
+    divider:SetPoint("TOPLEFT", 213, -10)
+    divider:SetPoint("BOTTOMLEFT", 213, 10)
+    divider:SetWidth(1)
+    divider:SetColorTexture(0.64, 0.47, 0.22, 0.45)
+    for i, class in ipairs(addon.classes) do
+        local header = UI.Icon(inset, classX(i), -11, 30)
+        header.icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
+        header.icon:SetTexCoord(unpack(CLASS_ICON_TCOORDS[class]))
+        header.tip = LOCALIZED_CLASS_NAMES_MALE[class]
+        header.count = UI.Label(header, "NumberFontNormal", "BOTTOMRIGHT", 3, -2)
+        frame.headers[i] = header
+    end
+    frame.empty = UI.Label(inset, "GameFontHighlight", "TOP", 0, -68, "No paladins in your group.")
+    frame.info = UI.Label(frame, "GameFontHighlight", "BOTTOMLEFT", 17, 12)
+    frame.preview = UI.Button(frame, 100, "Demo", function() SlashCmdList.BETTERPALLYPOWER("demo") end)
+    frame.preview:SetPoint("BOTTOMRIGHT", -11, 8)
+    frame.refresh = UI.Button(frame, 100, "Refresh", function() SlashCmdList.BETTERPALLYPOWER("refresh") end)
+    frame.refresh:SetPoint("RIGHT", frame.preview, "LEFT", -5, 0)
+    frame:HookScript("OnHide", addon.ExitDemo)
+    frame:EnableMouseWheel(true)
+    frame:SetScript("OnMouseWheel", function(self, delta)
+        self.offset = math.max(0, self.offset - delta)
+        refresh(self)
+    end)
+    -- PP can edit its own tables without a chat event. Only poll while visible.
+    local elapsed = 0
+    frame:SetScript("OnUpdate", function(self, dt)
+        elapsed = elapsed + dt
+        if elapsed >= 0.5 then
+            elapsed = 0
+            if addon.Partner() then refresh(self) end
+        end
+    end)
+    return frame
+end
+
+function UI.Open()
+    panel = panel or create()
+    panel.offset = 0
+    refresh(panel)
+    panel:Show()
+end
+
+function UI.Toggle()
+    if panel and panel:IsShown() then panel:Hide() else UI.Open() end
+end
+
+function UI.Refresh()
+    if panel and panel:IsShown() then refresh(panel) end
+end

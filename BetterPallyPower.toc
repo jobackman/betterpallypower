@@ -14,4 +14,5 @@ Communication/Transport.lua
 Communication/Coexist.lua
 Communication/Edits.lua
 UI/Components.lua
+UI/Manager.lua
 Core.lua

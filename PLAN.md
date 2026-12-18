@@ -4,7 +4,8 @@
 group to switch. A raid leader using either addon should be able to assign
 blessings and auras, and each paladin should see what needs attention.
 
-**Current state:** The scaffold loads in Forever and `/bpp` reports its version.
+**Current state:** `/bpp` opens the read-only Phase 3 assignment matrix.
+Next: review in game and add interactive spell selection.
 Local Forever simulation, GitHub Actions and BigWigs packaging are configured.
 Phase 1 implemented. Live spell discovery and demo roster display verified in
 Forever. Phase 2: passive reception verified with another PallyPower user in a
@@ -100,10 +101,11 @@ Use Blizzard's portrait window, standard buttons, fonts, class and spell
 artwork and tooltips. Keep the extra styling to spacing, restrained highlights
 and clear labels so the manager fits alongside the native UI.
 
-- [ ] Make `/bpp` open the manager. Add reusable UI components and a demo
+- [x] Make `/bpp` open the manager. Add reusable UI components and a demo
       indicator. Show group size, paladin count and sync status.
-- [ ] Build a matrix with paladins as rows, an aura selector and one column
-      per class. Highlight the local player and mark read-only assignments.
+- [x] Display a matrix with paladins as rows, an aura column, nine class
+      columns, personal highlight and individual override tooltips.
+- [ ] Add an aura selector and mark read-only assignments.
 - [ ] Click to select a blessing, right-click to clear, and open a class to
       manage individual overrides. Apply authorized edits without a Save step.
 - [ ] Flag duplicate blessings, overlapping auras and unassigned cells.
