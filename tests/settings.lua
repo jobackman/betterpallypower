@@ -108,7 +108,7 @@ test("settings and tracker shortcuts control visibility, anchor and hover contro
     sliders.trackerOpacity:SetValue(100)
     sliders.rebuffSeconds:SetValue(120)
     boxes.preferNormal:Click()
-    assert(BetterPallyPowerDB.preferNormal and not boxes.free:IsEnabled())
+    assert(BetterPallyPowerDB.preferNormal and BetterPallyPowerFrame.free:IsShown() and not BetterPallyPowerFrame.free:IsEnabled())
     boxes.preferNormal:Click()
     assert(row.tint:IsShown() and boxes.trackerClassColors:GetChecked())
     boxes.trackerClassColors:Click()

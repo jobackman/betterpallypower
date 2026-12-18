@@ -122,8 +122,9 @@ All changes apply immediately and are saved.
 Adjust scale (60–150%), background opacity (relative to the default gradient)
 and the rebuff window (0–300 seconds) in settings. Zero seconds means missing
 blessings only. Prefer normal blessings to conserve symbols, or leave Greater
-Blessings preferred. The non-leader permission checkbox mirrors `/bpp free`;
-solo changes apply on joining a group.
+Blessings preferred. On the **Assignments** tab, **Free Assignment** lets
+non-leaders edit your row. It mirrors `/bpp free`; solo changes apply on
+joining a group.
 
 Enable with `/bpp tracker on` or the settings page. The former `/bpp bar`
 command now controls the same tracker. Each class with missing blessings

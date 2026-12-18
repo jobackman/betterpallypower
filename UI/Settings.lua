@@ -13,11 +13,6 @@ function UI.SyncSettings()
     for key, check in pairs(page.checks) do
         check:SetChecked(addon.settings[key])
     end
-    local pp = addon.Partner()
-    if pp then page.checks.free:SetChecked(pp.opt.freeassign == true) end
-    local player = addon.live.roster.player
-    page.checks.free:SetEnabled(player and player.class == "PALADIN" and not addon.demo
-        and not addon.settings.passive or false)
     local seal = addon.settings.trackerSeal
     local known = addon.live.spells[seal]
     page.seal:SetText(known and select(2, UI.Spell(seal)) or "Off")
@@ -66,12 +61,6 @@ local function check(key, text, x, y)
         if InCombatLockdown() then
             UI.SyncSettings()
             return addon.Print("Change the tracker out of combat.")
-        end
-        if key == "free" then
-            local ok, message = addon.EditCommand("free", self:GetChecked() and "on" or "off")
-            UI.SyncSettings()
-            if not ok then addon.Print(message) end
-            return
         end
         if key == "hideMinimap" then return UI.MinimapCommand(self:GetChecked() and "off" or "on") end
         addon.settings[key] = self:GetChecked() == true
@@ -148,17 +137,16 @@ function UI.InitSettings()
     section("Tracker shortcuts on hover", 286)
     check("trackerAssignments", "Assignments", 8, 309)
     check("trackerSettings", "Settings", 214, 309)
-    section("Casting and assignments", 346)
+    section("Casting", 346)
     check("preferNormal", "Prefer normal blessings on left-click", 8, 369)
-    check("free", "Allow non-leaders to edit my assignments", 8, 396)
-    UI.Label(page, "GameFontHighlight", "TOPLEFT", 12, -431, "Seal reminder")
+    UI.Label(page, "GameFontHighlight", "TOPLEFT", 12, -404, "Seal reminder")
     page.seal = UI.Button(page, 190, "Off", chooseSeal)
-    page.seal:SetPoint("TOPLEFT", 118, -426)
-    check("trackerFury", "Righteous Fury reminder", 351, 423)
-    section("Minimap", 464)
-    check("hideMinimap", "Hide minimap icon", 8, 487)
+    page.seal:SetPoint("TOPLEFT", 118, -399)
+    check("trackerFury", "Righteous Fury reminder", 351, 396)
+    section("Minimap", 437)
+    check("hideMinimap", "Hide minimap icon", 8, 460)
     local resetIcon = UI.Button(page, 134, "Reset icon", function() UI.MinimapCommand("reset") end)
-    resetIcon:SetPoint("TOPLEFT", 469, -489)
+    resetIcon:SetPoint("TOPLEFT", 469, -462)
     page:SetScript("OnHide", UI.CloseMenu)
     local launcher = CreateFrame("Frame", "BetterPallyPowerLauncher", UIParent)
     launcher:Hide()

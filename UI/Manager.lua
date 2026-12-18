@@ -154,6 +154,24 @@ local function updateCooldown(frame)
     button:SetText(remaining > 0 and ("Refresh (%d)"):format(remaining) or "Refresh")
 end
 
+local function updateFreeAssignment(frame)
+    local box = frame.free
+    local pp, player = addon.Partner(), addon.live.roster.player
+    local checked = addon.settings.free
+    if pp then checked = pp.opt.freeassign end
+    box:SetChecked(checked == true)
+    box:SetShown(not frame.onSettings)
+    local reason
+    if addon.demo then reason = "Demo mode."
+    elseif not player or player.class ~= "PALADIN" then reason = "Only available to paladins."
+    elseif InCombatLockdown() then reason = "Change this out of combat."
+    elseif frame.plan then reason = "Finish or cancel Auto Assign first."
+    elseif not pp and not addon.LocalOnly() then reason = addon.SendBlock() end
+    box:SetEnabled(not reason)
+    box.detail = "Allow non-leaders to edit your assignments."
+        .. (reason and "\n\n" .. reason or "")
+end
+
 local function refresh(frame)
     local view = addon.View()
     local plan = frame.plan
@@ -167,7 +185,7 @@ local function refresh(frame)
     local visible = math.min(count, maxRows)
     frame.offset = math.min(frame.offset, count - visible)
     local settings = frame.onSettings
-    frame:SetHeight(settings and 630 or 158 + math.max(visible, 1) * rowHeight)
+    frame:SetHeight(settings and 603 or 158 + math.max(visible, 1) * rowHeight)
     frame.summary:SetText(("%s  |  %d %s  |  %d %s"):format(
         roster.kind == "raid" and "Raid" or roster.kind == "party" and "Party" or "Solo",
         #roster.members, #roster.members == 1 and "player" or "players",
@@ -187,6 +205,7 @@ local function refresh(frame)
     frame.canRefresh = not view.demo and roster.kind ~= "solo" and
         (addon.Partner() ~= nil or not addon.SendBlock())
     updateCooldown(frame)
+    updateFreeAssignment(frame)
 
     if settings then
         frame.info:SetText(plan and "Return to Assignments to review Auto Assign."
@@ -282,6 +301,24 @@ local function create()
     frame:SetClampRectInsets(0, frame.assignments:GetWidth(), 0, 0)
     frame.summary = UI.Label(frame, "GameFontNormal", "TOPLEFT", 68, -34)
     frame.mode = UI.Label(frame, "GameFontNormal", "TOPRIGHT", -20, -34)
+    local free = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
+    frame.free = free
+    free:SetSize(28, 28)
+    free:SetPoint("TOPLEFT", 365, -26)
+    free.Text:SetText("Free Assignment")
+    free.Text:SetFontObject(GameFontHighlight)
+    free:SetHitRectInsets(0, -free.Text:GetStringWidth(), 0, 0)
+    free:SetMotionScriptsWhileDisabled(true)
+    free.tip = "Free Assignment"
+    UI.Hover(free)
+    free:SetScript("OnClick", function(self)
+        local checked = self:GetChecked()
+        updateFreeAssignment(frame)
+        if not self:IsEnabled() then return end
+        local _, message = addon.EditCommand("free", checked and "on" or "off")
+        addon.Print(message)
+        refresh(frame)
+    end)
     frame.settingsPage = UI.AttachSettings(frame.Inset)
     local inset = CreateFrame("Frame", nil, frame.Inset)
     inset:SetAllPoints()
@@ -345,7 +382,12 @@ local function create()
         elapsed = elapsed + dt
         if elapsed >= 0.5 then
             elapsed = 0
-            if addon.Partner() then refresh(self) else updateCooldown(self) end
+            if addon.Partner() then
+                refresh(self)
+            else
+                updateCooldown(self)
+                updateFreeAssignment(self)
+            end
         end
     end)
     return frame

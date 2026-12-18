@@ -14,6 +14,35 @@ test("the native manager toggles and reuses the same panel", function()
     frame:Hide()
 end)
 
+test("Free Assignment uses the active profile and stays read-only in Demo", function()
+    command("")
+    local frame = BetterPallyPowerFrame
+    local free = frame.free
+    local profile, key = BetterPallyPowerDB, "free"
+    local partySize = GetNumSubgroupMembers
+    if C_AddOns.IsAddOnLoaded("PallyPower") then
+        profile, key = PallyPower.opt, "freeassign"
+    else
+        GetNumSubgroupMembers = function() return 0 end
+        A_Admin.FireEvent("GROUP_ROSTER_UPDATE")
+    end
+    local old = profile[key] == true
+    assert(free:IsVisible() and free:IsEnabled(), free.detail)
+    assertEquals("Free Assignment", free.Text:GetText())
+    assert((free:GetChecked() == true) == old)
+    free:Click()
+    assert((profile[key] == true) ~= old, "click did not change permission")
+    free:Click()
+    assert((profile[key] == true) == old)
+    command("demo")
+    assert(free:IsVisible() and not free:IsEnabled())
+    frame.settings:Click()
+    assert(not free:IsVisible())
+    frame:Hide()
+    GetNumSubgroupMembers = partySize
+    A_Admin.FireEvent("GROUP_ROSTER_UPDATE")
+end)
+
 test("demo displays four paladins and clears stale cells when returning live", function()
     command("demo")
     local frame = BetterPallyPowerFrame

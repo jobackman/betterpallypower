@@ -185,7 +185,7 @@ change protected attributes in combat or present a stale action as a new one.
 - [x] Offer class-colored or translucent black row backgrounds, retaining
       the wider class stripe in both styles.
 - [x] Add tracker scale, background opacity, rebuff threshold, normal blessing
-      preference and free assignment controls.
+      preference and a Free Assignment checkbox on the Assignments tab.
 - [ ] Extend settings with diagnostics.
 - [x] Optional learned seal and Righteous Fury reminders with secure self-casts.
 - [ ] Verify seal ranks and buff IDs on Forever and evaluate localization.
