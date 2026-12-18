@@ -14,20 +14,8 @@ addon.auras = {
 
 -- Candidate ranks in ascending order. Existence in the client spell data
 -- doesn't imply a spell is learnable or known on Forever.
-addon.seals = {
-    "SEAL_RIGHTEOUSNESS", "SEAL_COMMAND", "SEAL_CRUSADER", "SEAL_JUSTICE",
-    "SEAL_LIGHT", "SEAL_WISDOM", "SEAL_FURY",
-}
-
 local ranks = {
     RIGHTEOUS_FURY = { 25780 },
-    SEAL_FURY = { 1311656 },
-    SEAL_JUSTICE = { 20164 },
-    SEAL_LIGHT = { 20165, 20347, 20348, 20349 },
-    SEAL_WISDOM = { 20166, 20356, 20357 },
-    SEAL_RIGHTEOUSNESS = { 21084, 20287, 20288, 20289, 20290, 20291, 20292, 20293 },
-    SEAL_COMMAND = { 20375, 20915, 20918, 20919, 20920 },
-    SEAL_CRUSADER = { 21082, 20162, 20305, 20306, 20307, 20308 },
     WISDOM = { 19742, 19850, 19852, 19853, 19854, 25290 },
     MIGHT = { 19740, 19834, 19835, 19836, 19837, 19838, 25291 },
     KINGS = { 20217 },

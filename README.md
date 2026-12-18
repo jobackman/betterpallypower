@@ -139,10 +139,9 @@ The small spell icon on the right shows the next assignment.
 - **Right-click** casts the normal blessing on one player. Both clicks
   prioritize missing buffs, then the earliest expiration.
 - **Left-click a missing aura** to activate it.
-- Optional **Seal reminder** and **Righteous Fury reminder** rows are off by
-  default. Select a learned seal or enable Fury in settings. These live
-  reminders only appear when the selected buff is missing, even without
-  assignments. Left-click to cast on yourself. They never affect PLPWR.
+- The optional **Righteous Fury reminder** is off by default. It appears
+  when you know the spell but the buff is missing, even without assignments.
+  Left-click to cast on yourself. It never affects PLPWR.
 
 Only actionable rows appear. Offline, dead, out-of-range and unreadable
 members don't create reminders; an empty tracker doesn't guarantee coverage.

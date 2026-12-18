@@ -187,8 +187,8 @@ change protected attributes in combat or present a stale action as a new one.
 - [x] Add tracker scale, background opacity, rebuff threshold, normal blessing
       preference and a Free Assignment checkbox on the Assignments tab.
 - [ ] Extend settings with diagnostics.
-- [x] Optional learned seal and Righteous Fury reminders with secure self-casts.
-- [ ] Verify seal ranks and buff IDs on Forever and evaluate localization.
+- [x] Optional Righteous Fury reminder with secure self-casting.
+- [ ] Verify Righteous Fury detection on Forever and evaluate localization.
 - [ ] Profile a full raid, test mixed-addon groups and verify a clean install
       from a packaged ZIP before declaring 1.0.0 ready.
 

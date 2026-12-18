@@ -13,9 +13,6 @@ function UI.SyncSettings()
     for key, check in pairs(page.checks) do
         check:SetChecked(addon.settings[key])
     end
-    local seal = addon.settings.trackerSeal
-    local known = addon.live.spells[seal]
-    page.seal:SetText(known and select(2, UI.Spell(seal)) or "Off")
     local fury = page.checks.trackerFury
     local learned = addon.live.spells.RIGHTEOUS_FURY ~= nil
     fury:SetEnabled(learned)
@@ -78,29 +75,8 @@ local function section(title, y)
     line:SetColorTexture(.8, .65, .35, .35)
 end
 
-local function chooseSeal()
-    if InCombatLockdown() then return end
-    local entries = {}
-    local function option(key)
-        local icon, name = UI.Spell(key)
-        entries[#entries + 1] = {
-            text = key and name or "Off", icon = icon,
-            checked = key == addon.settings.trackerSeal,
-            action = function()
-                if InCombatLockdown() then return end
-                addon.settings.trackerSeal = key
-                UI.ApplyTrackerSettings()
-            end,
-        }
-    end
-    option()
-    for _, key in ipairs(addon.seals) do
-        if addon.live.spells[key] then option(key) end
-    end
-    UI.Menu(page.seal, "Seal reminder", entries)
-end
-
 function UI.InitSettings()
+    addon.settings.trackerSeal = nil
     addon.settings.trackerLocked, addon.settings.trackerKeepIcons = nil, nil
     for key, value in pairs(defaults) do
         if type(addon.settings[key]) ~= "boolean" then addon.settings[key] = value end
@@ -139,15 +115,11 @@ function UI.InitSettings()
     check("trackerSettings", "Settings", 214, 309)
     section("Casting", 346)
     check("preferNormal", "Prefer normal blessings on left-click", 8, 369)
-    UI.Label(page, "GameFontHighlight", "TOPLEFT", 12, -404, "Seal reminder")
-    page.seal = UI.Button(page, 190, "Off", chooseSeal)
-    page.seal:SetPoint("TOPLEFT", 118, -399)
-    check("trackerFury", "Righteous Fury reminder", 351, 396)
+    check("trackerFury", "Righteous Fury reminder", 8, 396)
     section("Minimap", 437)
     check("hideMinimap", "Hide minimap icon", 8, 460)
     local resetIcon = UI.Button(page, 134, "Reset icon", function() UI.MinimapCommand("reset") end)
     resetIcon:SetPoint("TOPLEFT", 469, -462)
-    page:SetScript("OnHide", UI.CloseMenu)
     local launcher = CreateFrame("Frame", "BetterPallyPowerLauncher", UIParent)
     launcher:Hide()
     UI.Label(launcher, "GameFontNormalHuge", "CENTER", 0, 60, "Better PallyPower")
