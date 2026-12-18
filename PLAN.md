@@ -77,6 +77,8 @@ restores the current live view, including roster changes made during the demo.
 - [x] Send permission-checked assignment edits and advertise free assignment.
 - [x] Restore only the local paladin's row on a quick same-roster reload.
 - [x] Prevent competing broadcasts if original PallyPower is also loaded.
+- [x] Coexistence: read PallyPower Forever's local assignments on demand and
+      delegate manual edits and refreshes to it, including local solo edits.
 
 **Live party verification:** `/bpp debug` showed FREEASSIGN, CLEAR, PASSIGN and
 ASSIGN accepted from the party leader. `/bpp sync` reported 27 accepted, 0

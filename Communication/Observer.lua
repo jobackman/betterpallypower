@@ -168,14 +168,19 @@ end
 function addon.PrintSync()
     if not observed.listening then return addon.Print("PLPWR registration failed.") end
     if addon.demo then return addon.Print("PLPWR paused during demo.") end
-    local block = addon.SendBlock()
-    local mode = block and ("receive only: " .. block) or "active"
+    local pp, block = addon.Partner(), addon.SendBlock()
+    local mode = pp and "coexistence (PallyPower sends)" or block and ("receive only: " .. block) or "active"
     local sent, failed = addon.SendStats()
-    addon.Print(("PLPWR %s. Session: %d accepted, %d ignored, %d sent, %d failed."):format(
+    addon.Print(("PLPWR %s. BPP session: %d accepted, %d ignored, %d sent, %d failed."):format(
         mode, observed.accepted, observed.ignored, sent, failed))
-    if not block then addon.Print(addon.settings.free and "Free assignment on." or "Free assignment off.") end
-    for _, paladin in ipairs(addon.live.roster.paladins) do
-        local row = addon.live.assignments[paladin.id]
+    if pp or not block then
+        local free = addon.settings.free
+        if pp then free = pp.opt.freeassign end
+        addon.Print(free and "Free assignment on." or "Free assignment off.")
+    end
+    local view = addon.View()
+    for _, paladin in ipairs(view.roster.paladins) do
+        local row = view.assignments[paladin.id]
         if row then
             local assigned, overrides = {}, 0
             for _, class in ipairs(addon.classes) do
@@ -185,6 +190,12 @@ function addon.PrintSync()
             for _ in pairs(row.overrides) do overrides = overrides + 1 end
             print(("%s: aura %s, overrides: %d. %s"):format(paladin.name,
                 row.aura or "-", overrides, table.concat(assigned, ", ")))
+            if overrides > 0 then
+                for _, target in ipairs(view.roster.members) do
+                    local blessing = row.overrides[target.id]
+                    if blessing then print("  " .. target.name .. " = " .. blessing) end
+                end
+            end
         end
     end
 end

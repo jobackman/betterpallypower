@@ -31,6 +31,7 @@ loadModule("Communication/Protocol.lua")
 loadModule("Communication/Encode.lua")
 loadModule("Communication/Observer.lua")
 loadModule("Communication/Transport.lua")
+loadModule("Communication/Coexist.lua")
 loadModule("Communication/Edits.lua")
 loadModule("Core.lua")
 
@@ -160,5 +161,7 @@ assert(loadfile("spec/encode.lua"))(addon, test)
 assert(loadfile("spec/observer.lua"))(addon, test, frame, units, secret)
 
 assert(loadfile("spec/transport.lua"))(addon, test, frame, units, timers)
+
+assert(loadfile("spec/coexist.lua"))(addon, test, frame)
 
 print(count .. " tests passed")

@@ -11,5 +11,6 @@ Communication/Protocol.lua
 Communication/Encode.lua
 Communication/Observer.lua
 Communication/Transport.lua
+Communication/Coexist.lua
 Communication/Edits.lua
 Core.lua

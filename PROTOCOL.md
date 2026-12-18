@@ -2,7 +2,10 @@
 
 Interoperability notes from the installed PallyPower Forever v1.6.15-classic
 port. These are source observations, not live packet captures. Examples in
-`spec/protocol.lua` are synthetic. BetterPallyPower is receive-only if PallyPower is loaded.
+`spec/protocol.lua` are synthetic. When both addons are loaded,
+BPP's transport stays receive-only. The Forever adapter reads PallyPower's
+current assignment tables, delegates overrides to SetNormalBlessing and
+uses PallyPower's sender for other manual edits. No self-echo is required.
 
 ## Transport
 
@@ -14,7 +17,7 @@ optional NASSIGN batches and combined metadata. There is no transaction ID.
 Don't assume that every member sees every whisper or that a partial view is
 complete.
 
-BetterPallyPower paces automatic packets at four per second, coalesces duplicate
+Standalone BetterPallyPower paces automatic packets at four per second, coalesces duplicate
 requests per destination and limits discovery to once every five seconds.
 A changed roster invalidates queued traffic. Demo mode cancels traffic and
 exiting it schedules fresh discovery. Cooldowns are reported as unknown.

@@ -6,7 +6,9 @@ addon.live = { assignments = {}, buffs = {} }
 
 -- Only the view switches. Client events always update live data.
 function addon.View()
-    return addon.demo or addon.live
+    if addon.demo then return addon.demo end
+    if addon.Partner() then return addon.PartnerView() end
+    return addon.live
 end
 
 function addon.Print(message)
@@ -79,7 +81,7 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
         local _, message = addon.EditCommand(command, args)
         addon.Print(message)
     elseif command == "refresh" then
-        local ok, reason = addon.Refresh()
+        local ok, reason = addon.Refresh(true)
         addon.Print(ok and "Sync queued." or reason)
     elseif command == "sync" then
         addon.PrintSync()

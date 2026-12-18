@@ -7,6 +7,8 @@ local function slot(keys, key)
     end
 end
 
+addon.Slot = slot
+
 local function ranks(keys, count, spells)
     local pairs = {}
     for i = 1, count do

@@ -10,7 +10,7 @@ Graphical controls are not implemented yet.
 | `/bpp demo` | Toggle a temporary 40-player raid with four paladins |
 | `/bpp roster` | List live or demo members, roles and leadership in chat |
 | `/bpp spells` | List known blessings and auras from your live spellbook |
-| `/bpp sync` | Show active/receive-only mode, session counts and assignments |
+| `/bpp sync` | Show sync mode, BPP session counts and assignments |
 | `/bpp refresh` | Request fresh group state and advertise your own |
 | `/bpp assign warrior might` | Assign Might to warriors; use `all` for every class |
 | `/bpp aura devotion` | Assign Devotion Aura |
@@ -18,7 +18,7 @@ Graphical controls are not implemented yet.
 | `/bpp free on` or `off` | Allow or deny non-leaders editing your assignments (default off) |
 | `/bpp debug` | Toggle saved diagnostic logging |
 
-On a quick reload (up to two minutes), BetterPallyPower restores your own
+In standalone mode, on a quick reload (up to two minutes), BPP restores your own
 live assignments only if the character and group roster still match. Other
 players' assignments are learned again from incoming messages.
 
@@ -26,8 +26,8 @@ Assignments default to your own row. Append `@Full Name` to edit another
 paladin, e.g. `/bpp assign mage wisdom @First Last`. Use names from
 `/bpp roster`. This requires leadership, assistant status or that paladin's
 free assignment permission. Instance groups only honor self and free edits.
-Use `none` in place of a spell to clear it. Commands send immediately to the
-group, not just to your own client.
+Use `none` in place of a spell to clear it. While grouped, edits are real
+group changes, not a local preview.
 
 Blessings: wisdom, might, kings, salvation, light, sanctuary, sacrifice.
 Auras: devotion, retribution, concentration, shadow, frost, fire, sanctity.
@@ -45,8 +45,21 @@ PallyPower user. Check `/bpp roster` and enable `/bpp debug`. Ask the other
 player to change one of their own assignments, then run `/bpp sync`. Toggle
 debug off again when done.
 
-**With PallyPower loaded locally, BetterPallyPower stays receive-only.**
-To test sending, disable the original addon on your client only and reload.
+**Both addons enabled:** `/bpp sync` should report **coexistence**. PallyPower
+Forever owns the assignments, saved state, permissions and all sending.
+BPP reads its current tables whenever you inspect assignments. BPP's own
+sent counter stays at zero. An incompatible or unready port falls back to
+receive-only rather than running two senders.
+
+For a solo check, open PallyPower's assignment window out of combat. Try
+`/bpp assign warrior might` and `/bpp aura devotion`, then change a cell in
+PallyPower and run `/bpp sync`. This changes PallyPower's real local settings;
+restore your previous selections afterwards. In a group, manual edits use
+PallyPower's normal sender (individual overrides are delayed by its timer).
+`/bpp free` changes the PallyPower profile, not BPP's standalone preference.
+`/bpp refresh` asks PallyPower to report and request state.
+
+**Standalone:** To test BPP's own sender, disable the original addon on your client only and reload.
 The other paladin should keep theirs enabled. Check `/bpp sync` for active
 mode. Discovery runs on login and roster changes. `/bpp refresh` triggers
 it manually (five-second cooldown). Send counts reflect local API acceptance,
@@ -59,7 +72,7 @@ BetterPallyPower ignores
 your own messages, nonmembers and unrelated channels. Counts reflect eligible
 packets processed since login, not the number of people running PallyPower.
 Whispers between other players are invisible. Missing rows don't imply missing
-assignments. Demo mode pauses traffic and schedules a refresh on exit.
+assignments. Demo pauses BPP, not PallyPower; standalone BPP refreshes on exit.
 
 See [protocol notes](PROTOCOL.md) for wire formats.
 

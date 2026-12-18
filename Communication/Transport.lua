@@ -133,7 +133,16 @@ function addon.QueueReport(requester)
     enqueue({ report = true, target = target })
 end
 
-function addon.Refresh()
+function addon.Refresh(manual)
+    local pp = manual and addon.Partner()
+    if pp then
+        if addon.live.roster.kind == "solo" then return false, "Solo: use /bpp sync to view local assignments." end
+        if GetTime() < nextRequest then return false, "refresh already requested" end
+        nextRequest = GetTime() + 5
+        pp:SendSelf()
+        pp:SendMessage("REQ")
+        return true
+    end
     local block = addon.SendBlock()
     if block then return false, block end
     if not session then return false, "waiting for roster" end

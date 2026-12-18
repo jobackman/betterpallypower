@@ -9,12 +9,13 @@ end
 -- Shared entry point for slash commands and the future assignment UI.
 -- Use a roster ID for an override target, never a shortened display name.
 function addon.Edit(paladinID, key, value, targetID)
-    local block = addon.SendBlock()
-    if block then return false, block end
+    local pp, block = addon.Partner(), addon.SendBlock()
+    if not pp and block then return false, block end
     local roster = addon.live.roster
     local player, paladin = roster.player, roster.byID[paladinID]
     local instance = addon.Channel() == "INSTANCE_CHAT"
-    if not addon.CanEdit(player, paladin, instance) then
+    if not paladin or paladin.class ~= "PALADIN" then return false, "Not a paladin." end
+    if not pp and not addon.CanEdit(player, paladin, instance) then
         return false, "No permission to edit that paladin."
     end
 
@@ -30,6 +31,8 @@ function addon.Edit(paladinID, key, value, targetID)
         return false, "Unknown class."
     end
 
+    if pp then return addon.PartnerEdit(pp, paladin, key, value) end
+
     local message = addon.EncodeEdit(paladin, key, value)
     local packet = addon.Decode(message)
     if not packet then return false, "Cannot encode that assignment." end
@@ -42,10 +45,11 @@ end
 
 local function freeAssignment(arg)
     if arg ~= "on" and arg ~= "off" then return false, "Usage: /bpp free on|off" end
-    local block = addon.SendBlock()
-    if block then return false, block end
+    local pp, block = addon.Partner(), addon.SendBlock()
+    if not pp and block then return false, block end
     if addon.live.roster.player.class ~= "PALADIN" then return false, "Not a paladin." end
     local free = arg == "on"
+    if pp then return addon.PartnerFree(pp, free) end
     local ok, reason = addon.TransmitEdit(free and "FREEASSIGN YES" or "FREEASSIGN NO")
     if not ok then return false, reason end
     addon.settings.free = free
