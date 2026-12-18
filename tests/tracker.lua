@@ -26,7 +26,7 @@ test("buff reminders show a single interactive class list of actionable buffs", 
     BetterPallyPowerFrame:Hide()
 end)
 
-test("empty reminders disappear and move mode can still reveal a handle", function()
+test("empty reminders hide unless idle shortcuts are requested", function()
     command("demo")
     command("tracker on")
     local tracker = BetterPallyPowerTracker
@@ -37,9 +37,9 @@ test("empty reminders disappear and move mode can still reveal a handle", functi
     for _, cell in ipairs(mine.cells) do cell:Click("RightButton") end
     assert(not tracker:IsShown() and BetterPallyPowerDB.trackerEnabled)
 
-    command("tracker move")
-    assert(tracker:IsShown() and tracker.handle:IsShown())
-    tracker.handle:Click("RightButton")
+    BetterPallyPowerSettings.checks.trackerKeepIcons:Click()
+    assert(tracker:IsShown() and tracker.settings:IsShown() and tracker.assignments:IsShown())
+    BetterPallyPowerSettings.checks.trackerKeepIcons:Click()
     assert(not tracker:IsShown())
     command("tracker off")
     BetterPallyPowerFrame:Hide()
@@ -69,9 +69,12 @@ test("live tracker binds both clicks, pauses in combat and disarms on demo or di
     assertEquals("spell", row:GetAttribute("type2"))
     assertEquals(25898, row:GetAttribute("spell1"))
     assertEquals(20217, row:GetAttribute("spell2"))
-    command("tracker move")
-    assert(not row:GetAttribute("type1") and not row:GetAttribute("type2"))
-    command("tracker lock")
+    local tracker = BetterPallyPowerTracker
+    local original = tracker.IsMouseOver
+    tracker.IsMouseOver = function() return true end
+    tracker:GetScript("OnUpdate")(tracker)
+    tracker.IsMouseOver = original
+    assert(tracker.handle:IsShown() and row:GetAttribute("type2") == "spell")
     assertEquals(25898, row:GetAttribute("spell1"))
     assertEquals(1, row.symbols)
     symbols = 0

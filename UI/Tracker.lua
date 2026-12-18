@@ -1,8 +1,8 @@
 local _, addon = ...
 local UI = addon.UI
 local panel, driver
-local enabled, moving, suspended
-local width, rowHeight = 202, 36
+local enabled, suspended
+local width, rowHeight, gap = 202, 36, 4
 
 local function timeLeft(expiry, now)
     local seconds = math.max(0, math.ceil(expiry - now))
@@ -86,10 +86,6 @@ local function rowFrame()
     row.accent:SetPoint("TOPLEFT", 0, -1)
     row.accent:SetPoint("BOTTOMLEFT", 0, 1)
     row.accent:SetWidth(2)
-    local line = row:CreateTexture(nil, "BORDER")
-    line:SetColorTexture(1, 1, 1, .13)
-    line:SetPoint("BOTTOMLEFT")
-    line:SetSize(width, 1)
     local highlight = row:CreateTexture(nil, "HIGHLIGHT")
     highlight:SetPoint("TOPLEFT", 35, 0)
     highlight:SetPoint("BOTTOMRIGHT", -30, 0)
@@ -125,7 +121,6 @@ end
 local function configure(row, task, view)
     row.depleted = false
     if view.demo then return "Demo preview — casting disabled." end
-    if moving then return "Lock the tracker to cast." end
     local member, left, right, depleted = addon.TrackerActions(task, view, row.symbols)
     row.depleted = depleted
     if depleted and not left then return "No symbols or normal blessing available." end
@@ -194,6 +189,20 @@ local function hidePanel()
     panel:Hide()
 end
 
+-- Use the entire footprint, including the gaps and the control strip.
+-- Hidden buttons must not intercept clicks, and rows must never shift on hover.
+local function updateControls()
+    if suspended or InCombatLockdown() then return end
+    local hover = panel.dragging or panel:IsMouseOver() == true
+    local db = addon.settings
+    local show = hover or (panel.empty and db.trackerKeepIcons)
+    if panel.handle:IsShown() ~= hover then panel.handle:SetShown(hover) end
+    local assignments = show and db.trackerAssignments
+    local settings = show and db.trackerSettings
+    if panel.assignments:IsShown() ~= assignments then panel.assignments:SetShown(assignments) end
+    if panel.settings:IsShown() ~= settings then panel.settings:SetShown(settings) end
+end
+
 local function refresh()
     if not enabled or suspended or InCombatLockdown() or panel.dragging then return end
     local view, now = addon.View(), GetTime()
@@ -213,29 +222,23 @@ local function refresh()
         frame:ClearAllPoints()
         frame:SetPoint(anchor, panel, anchor, x, direction * offset)
     end
-    panel.handle:SetShown(moving)
-    if moving then
-        place(panel.handle, 0)
-        offset = rowHeight
-    end
-    panel.assignments:SetShown(db.trackerAssignments)
-    panel.settings:SetShown(db.trackerSettings)
-    local shortcuts = db.trackerAssignments or db.trackerSettings
-    if shortcuts then
-        place(panel.assignments, 5)
-        place(panel.settings, width - panel.settings:GetWidth() - 3)
-        offset = offset + 28
-    end
-    panel:SetHeight(math.max(1, #tasks * rowHeight + offset))
+    place(panel.handle, (width - panel.handle:GetWidth()) / 2)
+    place(panel.assignments, 5)
+    place(panel.settings, width - panel.settings:GetWidth() - 3)
+    offset = 28
+    panel.empty = #tasks == 0
+    panel:SetHeight(offset + #tasks * rowHeight + math.max(0, #tasks - 1) * gap)
     for i, task in ipairs(tasks) do
         local row = panel.rows[i] or rowFrame()
         panel.rows[i] = row
         place(row, 0)
-        offset = offset + rowHeight
+        offset = offset + rowHeight + gap
         draw(row, task, now, view, symbols)
     end
     for i = #tasks + 1, #panel.rows do retire(panel.rows[i]) end
-    panel:SetShown(#tasks > 0 or moving or (shortcuts and db.trackerKeepIcons))
+    local shortcuts = db.trackerAssignments or db.trackerSettings
+    panel:SetShown(not panel.empty or (shortcuts and db.trackerKeepIcons))
+    updateControls()
 end
 
 local function shortcut(title, action)
@@ -276,23 +279,30 @@ local function create()
 
     local handle = CreateFrame("Button", nil, panel)
     panel.handle = handle
-    handle:SetPoint("TOPLEFT")
-    handle:SetSize(width, rowHeight)
-    UI.Fill(handle, 0, 0, 0, 0.55)
-    UI.Label(handle, "GameFontNormalSmall", "CENTER", 0, 0, "Drag to move  •  Right-click to lock")
+    handle:SetSize(48, 26)
+    local grip = UI.Fill(handle, .02, .02, .02, .45)
+    grip:ClearAllPoints()
+    grip:SetPoint("CENTER")
+    grip:SetSize(34, 15)
+    for x = -10, 10, 5 do
+        for y = -2, 2, 4 do
+            local dot = handle:CreateTexture(nil, "ARTWORK")
+            dot:SetColorTexture(1, .84, .45, .95)
+            dot:SetSize(3, 2)
+            dot:SetPoint("CENTER", x, y)
+        end
+    end
+    handle.tip = "Drag to move tracker"
+    UI.Hover(handle)
     handle:RegisterForDrag("LeftButton")
-    handle:RegisterForClicks("RightButtonUp")
     handle:SetScript("OnDragStart", function()
         if InCombatLockdown() then return end
+        GameTooltip:Hide()
         panel.dragging = true
         panel:StartMoving()
     end)
     handle:SetScript("OnDragStop", stopDrag)
-    handle:SetScript("OnClick", function()
-        if InCombatLockdown() then return end
-        addon.settings.trackerLocked = true
-        UI.ApplyTrackerSettings()
-    end)
+    panel:SetScript("OnUpdate", updateControls)
 
     driver = CreateFrame("Frame")
     driver:SetScript("OnEvent", function(_, event)
@@ -317,7 +327,6 @@ function UI.ApplyTrackerSettings()
     if InCombatLockdown() then return end
     if panel then stopDrag() end
     local db = addon.settings
-    moving = not db.trackerLocked
     enabled = db.trackerEnabled
     if enabled then
         if not panel then create() end
@@ -346,21 +355,17 @@ function UI.TrackerCommand(arg)
     if InCombatLockdown() or suspended and enabled then
         return addon.Print("Change the tracker out of combat.")
     end
-    if arg == "move" or arg == "lock" then
-        addon.settings.trackerLocked = arg == "lock"
-        if arg == "move" then addon.settings.trackerEnabled = true end
-        UI.ApplyTrackerSettings()
-    elseif arg == "reset" then
+    if arg == "reset" then
         addon.settings.trackerX, addon.settings.trackerY = nil, nil
         if panel then position(panel) end
     elseif arg == "" or arg == "on" or arg == "off" then
         local on = arg == "on" or (arg == "" and not enabled)
         addon.settings.trackerEnabled = on
         UI.ApplyTrackerSettings()
-        addon.Print(on and "Buff reminders on. Use /bpp tracker move to reposition."
+        addon.Print(on and "Buff reminders on. Hover and drag the center handle to reposition."
             or "Buff reminders off.")
     else
-        addon.Print("Usage: /bpp tracker on|off|move|lock|reset")
+        addon.Print("Usage: /bpp tracker on|off|reset")
     end
 end
 

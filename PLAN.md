@@ -151,7 +151,7 @@ Restricted values must not produce Lua errors or false missing-buff warnings.
 - [x] Merge the secure buff bar into the tracker. Left-click prefers Greater
       Blessings, right-click uses normal blessings. Protect class exceptions
       with single-target casts. Prefer missing buffs, then earliest expiry.
-- [x] Disable casting in demo and move modes; use secure combat visibility.
+- [x] Disable casting in demo; use secure combat visibility.
 - [x] Check action selection, secure attributes and demo disarming locally.
 - [x] Show carried Symbols of Kings on hover. Fall back to a normal blessing
       at zero and restore Greater Blessings on restock.
@@ -168,11 +168,13 @@ change protected attributes in combat or present a stale action as a new one.
 - [x] Open settings from the assignment footer and toggle them directly on
       minimap right-click. Manage minimap visibility and reset from settings.
 - [x] Add native AddOns settings for solo, party, raid and battleground
-      visibility, growth direction, locking and position reset.
+      visibility, growth direction and position reset.
 - [x] Add independent assignment and settings shortcuts at the anchored
       edge of the tracker, optionally visible without reminders.
 - [x] Align unframed shortcuts with the class and spell columns, and accent
       reminder rows with class colors and warm missing counts.
+- [x] Space rows apart and reveal shortcuts and a dedicated center drag
+      handle on tracker hover. Retire lock mode without shifting cast targets.
 - [ ] Extend settings with scale, refresh thresholds, permissions, casting
       preferences and diagnostics.
 - [ ] Evaluate optional seal and Righteous Fury tracking and localization.

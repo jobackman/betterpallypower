@@ -4,7 +4,7 @@ local page, category
 
 local defaults = {
     trackerEnabled = false, trackerSolo = true, trackerParty = true,
-    trackerRaid = true, trackerBG = true, trackerLocked = true,
+    trackerRaid = true, trackerBG = true,
     trackerUp = false, trackerAssignments = true, trackerSettings = true,
     trackerKeepIcons = false, hideMinimap = false,
 }
@@ -44,6 +44,7 @@ local function section(title, y)
 end
 
 function UI.InitSettings()
+    addon.settings.trackerLocked = nil
     for key, value in pairs(defaults) do
         if type(addon.settings[key]) ~= "boolean" then addon.settings[key] = value end
     end
@@ -62,17 +63,16 @@ function UI.InitSettings()
     check("trackerBG", "Battlegrounds", 398, 138)
 
     section("Position and growth", 192)
-    check("trackerLocked", "Lock tracker", 8, 218)
-    check("trackerUp", "Grow upward", 208, 218)
+    check("trackerUp", "Grow upward", 8, 218)
     local reset = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
     reset:SetPoint("TOPLEFT", 398, -220)
     reset:SetSize(134, 23)
     reset:SetText("Reset position")
     reset:SetScript("OnClick", function() UI.TrackerCommand("reset") end)
     UI.Label(page, "GameFontHighlightSmall", "TOPLEFT", 35, -253,
-        "Unlock to drag the handle. Right-click it to lock and resume casting.")
+        "Hover over the tracker and drag the center grip to move it.")
 
-    section("Tracker shortcuts", 292)
+    section("Tracker shortcuts on hover", 292)
     check("trackerAssignments", "Assignments", 8, 318)
     check("trackerSettings", "Settings", 208, 318)
     check("trackerKeepIcons", "Keep shortcuts visible when all buffs are covered", 8, 350)

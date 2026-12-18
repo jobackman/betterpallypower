@@ -9,7 +9,7 @@ The assignment window supports live blessing and aura edits.
 | `/bpp` | Toggle the assignment manager |
 | `/bpp minimap on`, `off` or `reset` | Show, hide or reset the minimap button |
 | `/bpp settings` | Open Settings → AddOns → Better PallyPower |
-| `/bpp tracker on`, `off`, `move`, `lock` or `reset` | Toggle, move or reset the interactive buff tracker |
+| `/bpp tracker on`, `off` or `reset` | Toggle or reset the interactive buff tracker |
 | `/bpp help` | Show the version and commands |
 | `/bpp demo` | Toggle a temporary 40-player raid with four paladins |
 | `/bpp roster` | List live or demo members, roles and leadership in chat |
@@ -81,7 +81,9 @@ live roster. Closing the window also leaves demo mode so sync isn't left paused.
 Open **Settings → AddOns → Better PallyPower** with `/bpp settings`, the
 assignment window’s Settings button or a right-click on the minimap icon. Choose solo, party, raid and battleground visibility separately.
 Battlegrounds use their own rule instead of party/raid; demo uses raid.
-Unlock to reposition the tracker and lock again to resume casting.
+Hover anywhere on the tracker to reveal the shortcuts and center grip.
+Drag only the grip to reposition the tracker. Rows stay clickable and
+don't shift when the controls appear.
 
 The tracker grows downward by default. Choose **Grow upward** to anchor it
 at the bottom instead. Assignments and Settings shortcuts sit at the anchored
@@ -104,10 +106,9 @@ The small spell icon on the right shows the next assignment.
 
 Only actionable rows appear. Offline, dead, out-of-range and unreadable
 members don't create reminders; an empty tracker doesn't guarantee coverage.
-The tracker hides in combat. Demo and move mode disable casting.
+The tracker hides in combat. Demo disables casting.
 
-Use `/bpp tracker move`, drag the handle, then right-click it to lock. Position
-and enabled state are saved. Try `/bpp demo` followed by `/bpp tracker on` to
+Position and enabled state are saved. Try `/bpp demo` followed by `/bpp tracker on` to
 preview it, or assign yourself a blessing and aura while solo and apply or
 cancel them manually to see the reminders appear and disappear.
 

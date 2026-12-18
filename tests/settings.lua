@@ -1,6 +1,6 @@
 local command = SlashCmdList.BETTERPALLYPOWER
 
-test("native settings and tracker shortcuts control visibility, anchor and locking", function()
+test("native settings and tracker shortcuts control visibility, anchor and hover controls", function()
     command("settings")
     local page = BetterPallyPowerSettings
     local boxes = page.checks
@@ -9,6 +9,10 @@ test("native settings and tracker shortcuts control visibility, anchor and locki
     boxes.trackerKeepIcons:Click()
     HideUIPanel(SettingsPanel)
     local tracker = BetterPallyPowerTracker
+    local original = tracker.IsMouseOver
+    local hovering = true
+    tracker.IsMouseOver = function() return hovering end
+    tracker:GetScript("OnUpdate")(tracker)
     assert(tracker:IsShown() and tracker.assignments:IsShown() and tracker.settings:IsShown())
     assert(tracker.settings:GetLeft() > tracker.assignments:GetRight() + 100)
     tracker.assignments:Click()
@@ -33,10 +37,27 @@ test("native settings and tracker shortcuts control visibility, anchor and locki
     assertEquals("BOTTOMLEFT", tracker.settings:GetPoint())
     assertEquals("BOTTOMLEFT", tracker.rows[1]:GetPoint())
     assert(tracker.rows[1]:GetBottom() > tracker.settings:GetBottom())
-    boxes.trackerLocked:Click()
-    assert(tracker.handle:IsShown())
-    tracker.handle:Click("RightButton")
-    assert(boxes.trackerLocked:GetChecked() and not tracker.handle:IsShown())
+    local bottom = tracker.rows[1]:GetBottom()
+    assert(tracker.rows[2]:GetBottom() > tracker.rows[1]:GetTop())
+    assert(tracker.handle:IsShown() and tracker.handle:GetLeft() > tracker.assignments:GetRight())
+    hovering = false
+    tracker:GetScript("OnUpdate")(tracker)
+    assert(not tracker.handle:IsShown() and not tracker.settings:IsShown() and not tracker.assignments:IsShown())
+    assertEquals(bottom, tracker.rows[1]:GetBottom())
+    hovering = true
+    boxes.trackerSettings:Click()
+    boxes.trackerAssignments:Click()
+    assert(tracker.handle:IsShown() and not tracker.settings:IsShown() and not tracker.assignments:IsShown())
+    tracker.handle:GetScript("OnDragStart")(tracker.handle)
+    hovering = false
+    tracker:GetScript("OnUpdate")(tracker)
+    assert(tracker.dragging and tracker.handle:IsShown())
+    tracker.handle:GetScript("OnDragStop")(tracker.handle)
+    assert(not tracker.dragging and BetterPallyPowerDB.trackerX)
+    tracker.IsMouseOver = original
+    command("tracker reset")
+    boxes.trackerSettings:Click()
+    boxes.trackerAssignments:Click()
     boxes.trackerRaid:Click()
     assert(not tracker:IsShown())
     boxes.trackerRaid:Click()
