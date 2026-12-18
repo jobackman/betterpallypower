@@ -45,6 +45,7 @@ events:SetScript("OnEvent", function(self, event, name, ...)
         addon.live.spells = addon.ScanSpells()
         addon.UpdateTransport()
         if addon.settings.debug then addon.Print("Logged in: " .. addon.version) end
+        addon.UI.InitSettings()
         addon.UI.InitMinimap()
         addon.UI.InitTracker()
     elseif event == "PLAYER_LOGOUT" then
@@ -82,6 +83,8 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
     command = command:lower()
     if command == "" then
         addon.UI.Toggle()
+    elseif command == "settings" then
+        addon.UI.OpenSettings()
     elseif command == "tracker" or command == "bar" then
         addon.UI.TrackerCommand(args:lower())
     elseif command == "minimap" then
@@ -129,6 +132,6 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
         addon.settings.debug = not addon.settings.debug
         addon.Print(addon.settings.debug and "Debug on." or "Debug off.")
     else
-        addon.Print(addon.version .. " loaded. Commands: tracker, minimap, demo, roster, spells, sync, mode, refresh, assign, aura, override, free, debug")
+        addon.Print(addon.version .. " loaded. Commands: settings, tracker, minimap, demo, roster, spells, sync, mode, refresh, assign, aura, override, free, debug")
     end
 end

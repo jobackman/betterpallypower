@@ -20,6 +20,7 @@ UI/Components.lua
 UI/Menu.lua
 UI/Assignments.lua
 UI/Manager.lua
+UI/Settings.lua
 UI/Tracker.lua
 UI/Minimap.lua
 Core.lua

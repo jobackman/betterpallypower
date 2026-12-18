@@ -71,6 +71,10 @@ test("live tracker binds both clicks, pauses in combat and disarms on demo or di
     assertEquals("spell", row:GetAttribute("type2"))
     assertEquals(25898, row:GetAttribute("spell1"))
     assertEquals(20217, row:GetAttribute("spell2"))
+    command("tracker move")
+    assert(not row:GetAttribute("type1") and not row:GetAttribute("type2"))
+    command("tracker lock")
+    assertEquals(25898, row:GetAttribute("spell1"))
     assertEquals(1, row.symbols)
     symbols = 0
     A_Admin.FireEvent("BAG_UPDATE_DELAYED")

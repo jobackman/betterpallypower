@@ -8,7 +8,8 @@ The assignment window supports live blessing and aura edits.
 | --- | --- |
 | `/bpp` | Toggle the assignment manager |
 | `/bpp minimap on`, `off` or `reset` | Show, hide or reset the minimap button |
-| `/bpp tracker on`, `off`, `move` or `reset` | Toggle, move or reset the interactive buff tracker |
+| `/bpp settings` | Open Settings → AddOns → Better PallyPower |
+| `/bpp tracker on`, `off`, `move`, `lock` or `reset` | Toggle, move or reset the interactive buff tracker |
 | `/bpp help` | Show the version and commands |
 | `/bpp demo` | Toggle a temporary 40-player raid with four paladins |
 | `/bpp roster` | List live or demo members, roles and leadership in chat |
@@ -76,6 +77,16 @@ Use `/bpp demo` to preview a simulated raid. Exit Demo restores the current
 live roster. Closing the window also leaves demo mode so sync isn't left paused.
 
 ### Interactive pre-pull tracker
+
+Open **Settings → AddOns → Better PallyPower** with `/bpp settings` or the
+minimap menu. Choose solo, party, raid and battleground visibility separately.
+Battlegrounds use their own rule instead of party/raid; demo uses raid.
+Unlock to reposition the tracker and lock again to resume casting.
+
+The tracker grows downward by default. Choose **Grow upward** to anchor it
+at the bottom instead. Assignments and Settings shortcuts sit at the anchored
+end. Toggle either independently or keep them visible between reminders.
+All changes apply immediately and are saved.
 
 Enable with `/bpp tracker on` or the minimap menu. The former `/bpp bar`
 command now controls the same tracker. Each class with missing blessings
