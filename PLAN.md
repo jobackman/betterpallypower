@@ -113,8 +113,8 @@ and clear labels so the manager fits alongside the native UI.
 - [x] Add an aura selector and mark read-only assignments.
 - [x] Click to select, right-click to clear, and scroll to cycle assignments.
       Apply authorized edits without a Save step. Keep demo edits isolated.
-- [x] Open attached override menus from a class header. Keep the target and
-      caster highlighted, skipping the caster column when only one is editable.
+- [x] Use attached override menus with Blizzard submenu arrows. Highlight the
+      target and caster, skipping the caster column when only one is editable.
 - [x] Filter unavailable Forever blessings and Sanctity Aura without changing
       PLPWR slots. Oath of Light (1328548) is a separate single-target talent,
       not evidence of Blessing of Light. Consider separate Oath tracking later.
