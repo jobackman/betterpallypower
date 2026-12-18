@@ -109,9 +109,7 @@ Choose solo, party, raid and battleground visibility separately.
 Battlegrounds use their own rule instead of party/raid; demo uses raid.
 Hover anywhere on the tracker to reveal the shortcuts and center grip.
 Drag only the grip to reposition the tracker. Rows stay clickable and
-don't shift when the controls appear. **Tracker animations** softens the
-hover highlight, fades in controls and briefly brightens the blessing icon
-when the missing count drops on a row. Turn it off for instant transitions.
+don't shift when the controls appear.
 
 Turn off **Class-colored backgrounds** for a translucent black fade.
 The colored stripe stays visible in both styles.

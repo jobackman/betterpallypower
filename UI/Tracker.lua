@@ -77,31 +77,6 @@ end
 -- White alpha silhouette, sized for a six-pixel corner radius at 202x36.
 local rowTexture = "Interface\\AddOns\\BetterPallyPower\\Media\\TrackerRow.tga"
 
--- Only animate artwork and unprotected controls. The secure rows never
--- move or linger for an effect. Reverse a fade from its current opacity.
-local fades = {}
-local function fade(region, target, duration)
-    local start = region:GetAlpha()
-    if not duration or not addon.settings.trackerAnimations or start == target then
-        fades[region] = nil
-        region:SetAlpha(target)
-        return
-    end
-    fades[region] = { start = start, target = target, elapsed = 0, duration = duration }
-end
-
-local function animate(dt)
-    for region, f in pairs(fades) do
-        f.elapsed = f.elapsed + dt
-        if f.elapsed >= f.duration or not addon.settings.trackerAnimations then
-            fade(region, f.target)
-        else
-            local remaining = 1 - f.elapsed / f.duration
-            region:SetAlpha(f.target + (f.start - f.target) * remaining * remaining)
-        end
-    end
-end
-
 local function rowFrame()
     local row = CreateFrame("Button", nil, panel, "SecureActionButtonTemplate")
     row:SetSize(width, rowHeight)
@@ -125,8 +100,7 @@ local function rowFrame()
     highlight:SetAllPoints()
     highlight:SetTexture(rowTexture)
     highlight:SetGradient("HORIZONTAL", CreateColor(1, .75, .1, .28), CreateColor(1, .75, .1, .12))
-    highlight:SetAlpha(0)
-    row.highlight = highlight
+    highlight:Hide()
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(30, 30)
     row.icon:SetPoint("LEFT", 6, 0)
@@ -135,24 +109,16 @@ local function rowFrame()
     row.spell = row:CreateTexture(nil, "ARTWORK")
     row.spell:SetSize(22, 22)
     row.spell:SetPoint("RIGHT", -6, 0)
-    row.flash = row:CreateTexture(nil, "OVERLAY")
-    row.flash:SetAllPoints(row.spell)
-    row.flash:SetBlendMode("ADD")
-    row.flash:SetAlpha(0)
     row:SetScript("OnEnter", function(self)
-        fade(highlight, 1, .10)
+        highlight:Show()
         details(self)
     end)
     local function clearHover(self)
-        fade(highlight, 0, .16)
+        highlight:Hide()
         if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
     end
     row:SetScript("OnLeave", clearHover)
-    row:SetScript("OnHide", function(self)
-        fade(highlight, 0)
-        fade(self.flash, 0)
-        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
-    end)
+    row:SetScript("OnHide", clearHover)
     return row
 end
 
@@ -188,7 +154,6 @@ local function configure(row, task, view)
 end
 
 local function draw(row, task, now, view, symbols)
-    local previous = row.task
     row.task, row.symbols = task, symbols
     row.reason = configure(row, task, view)
     if row.reason then bind(row, nil, nil, nil) end
@@ -210,13 +175,6 @@ local function draw(row, task, now, view, symbols)
         row.accent:SetVertexColor(color.r, color.g, color.b, .95)
         row.tint:SetGradient("HORIZONTAL", CreateColor(color.r, color.g, color.b, .5),
             CreateColor(color.r, color.g, color.b, 0))
-    end
-    if not previous or previous.class ~= task.class or previous.spell ~= task.spell then
-        fade(row.flash, 0)
-    elseif task.class and addon.settings.trackerAnimations and #task.missing < #previous.missing then
-        row.flash:SetTexture(icon)
-        fade(row.flash, .65)
-        fade(row.flash, 0, .35)
     end
     row.spell:SetShown(task.class ~= nil)
     if task.class then
@@ -258,23 +216,17 @@ local function hidePanel()
     panel:Hide()
 end
 
-local function showControl(control, show)
-    if control:IsShown() == show then return end
-    control:SetShown(show)
-    -- Hide immediately on leave so invisible controls never catch clicks.
-    fade(control, show and .15 or 0)
-    if show then fade(control, 1, .14) end
-end
-
 -- Use the entire footprint, including the gaps and the control strip.
-local function updateControls(_, dt)
+-- Hidden buttons must not intercept clicks, and rows must never shift on hover.
+local function updateControls()
     if suspended or InCombatLockdown() then return end
     local hover = panel.dragging or panel:IsMouseOver() == true
     local db = addon.settings
-    showControl(panel.handle, hover)
-    showControl(panel.assignments, hover and db.trackerAssignments)
-    showControl(panel.settings, hover and db.trackerSettings)
-    if next(fades) then animate(dt or 0) end
+    if panel.handle:IsShown() ~= hover then panel.handle:SetShown(hover) end
+    local assignments = hover and db.trackerAssignments
+    local settings = hover and db.trackerSettings
+    if panel.assignments:IsShown() ~= assignments then panel.assignments:SetShown(assignments) end
+    if panel.settings:IsShown() ~= settings then panel.settings:SetShown(settings) end
 end
 
 local function refresh()
