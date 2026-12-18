@@ -163,6 +163,7 @@ test("invalid edits, send refusals and passive mode leave local assignments alon
     command("assign all light")
     command("override sanctuary New Player")
     command("override sacrifice Lina Dawn")
+    command("aura sanctity")
     command("aura devotion @Unknown")
     command("assign aura devotion")
     command("override kings Unknown")

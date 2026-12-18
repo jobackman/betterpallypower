@@ -40,7 +40,8 @@ and does not unlock that assignment. Sacrifice is available only as an
 individual override on another player. Salvation and Sanctuary remain readable
 for compatibility but cannot be selected.
 
-Auras: devotion, retribution, concentration, shadow, frost, fire, sanctity.
+Auras: devotion, retribution, concentration, shadow, frost, fire.
+Sanctity is recognized in PallyPower messages but isn't selectable on Forever.
 Assigning a spell does not cast it.
 
 Left-click the paladin minimap icon to toggle assignments, right-click for

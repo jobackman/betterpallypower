@@ -16,6 +16,7 @@ test("assignment packets preserve surnames and distinguish clears", function()
     assert(decode("PASSIGN Lina Dawn@nnnnnnnn3").classes.SHAMAN == "KINGS")
     assert(not decode("MASSIGN Lina Dawn 0").blessing)
     assert(decode("AASSIGN Lina Dawn 2").aura == "RETRIBUTION")
+    assert(decode("AASSIGN Lina Dawn 7").aura == "SANCTITY")
     local edits = decode("NASSIGN Lina_Dawn 1 Ash_Stone 6@Lina_Dawn 5 Max 0").edits
     assert(edits[1].name == "Lina Dawn" and edits[1].target == "Ash Stone")
     assert(edits[1].blessing == "SANCTUARY" and not edits[2].blessing)

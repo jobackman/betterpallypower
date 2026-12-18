@@ -9,7 +9,10 @@ end
 -- Keep this list separate from the numbered PLPWR slots. The caster,
 -- not the recipient or the player managing the raid, must know Light.
 function addon.AssignmentChoices(key, id, targetID)
-    if key == "AURA" then return addon.auras end
+    if key == "AURA" then
+        -- Sanctity is still PLPWR slot 7, but isn't available on Forever.
+        return { "DEVOTION", "RETRIBUTION", "CONCENTRATION", "SHADOW", "FROST", "FIRE" }
+    end
     local choices = { "WISDOM", "MIGHT", "KINGS" }
     local live = addon.live
     if not addon.demo then
