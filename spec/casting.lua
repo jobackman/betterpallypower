@@ -9,6 +9,11 @@ local task = { class = "WARRIOR", targets = { first, second }, missing = { secon
 test("both tracker clicks prefer missing over expiring and use known spell variants", function()
     local member, left, right = addon.TrackerActions(task, view)
     assert(member == second.member and left == greater and right == normal)
+    addon.settings.preferNormal = true
+    local _, preferred, alternate, depleted = addon.TrackerActions(task, view, 0)
+    assert(preferred == normal and alternate == normal and not depleted)
+    assert(select(2, addon.TrackerActions(task, view, 5)) == normal)
+    addon.settings.preferNormal = nil
     local fallback = { spells = { MIGHT = normal } }
     member, left, right = addon.TrackerActions(task, fallback)
     assert(left == normal and right == normal)

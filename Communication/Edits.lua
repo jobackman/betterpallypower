@@ -88,12 +88,14 @@ end
 local function freeAssignment(arg)
     if arg ~= "on" and arg ~= "off" then return false, "Usage: /bpp free on|off" end
     local pp, block = addon.Partner(), addon.SendBlock()
-    if not pp and block then return false, block end
+    if not pp and block and not addon.LocalOnly() then return false, block end
     if addon.live.roster.player.class ~= "PALADIN" then return false, "Not a paladin." end
     local free = arg == "on"
     if pp then return addon.PartnerFree(pp, free) end
-    local ok, reason = addon.TransmitEdit(free and "FREEASSIGN YES" or "FREEASSIGN NO")
-    if not ok then return false, reason end
+    if not addon.LocalOnly() then
+        local ok, reason = addon.TransmitEdit(free and "FREEASSIGN YES" or "FREEASSIGN NO")
+        if not ok then return false, reason end
+    end
     addon.settings.free = free
     addon.InvalidateReport()
     return true, "Free assignment " .. arg .. "."

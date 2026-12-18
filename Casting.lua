@@ -16,6 +16,7 @@ function addon.TrackerActions(task, view, symbols)
 
     local target = task.missing[1] or task.expiring[1]
     local normal = spells[target.spell]
+    if addon.settings.preferNormal and normal then return target.member, normal, normal, false end
     local greater = spells["GREATER_" .. target.spell]
     for _, other in ipairs(task.targets) do
         if other.override or other.spell ~= target.spell then

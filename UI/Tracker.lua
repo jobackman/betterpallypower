@@ -11,13 +11,15 @@ end
 
 local function position(frame)
     local db = addon.settings
+    local scale = db.trackerScale / 100
+    frame:SetScale(scale)
     local anchor = db.trackerUp and "BOTTOMLEFT" or "TOPLEFT"
     frame:ClearAllPoints()
     if type(db.trackerX) == "number" and type(db.trackerY) == "number" then
         frame:SetPoint(anchor, UIParent, "BOTTOMLEFT",
-            db.trackerX * UIParent:GetWidth(), db.trackerY * UIParent:GetHeight())
+            db.trackerX * UIParent:GetWidth() / scale, db.trackerY * UIParent:GetHeight() / scale)
     else
-        frame:SetPoint(anchor, UIParent, "LEFT", 32, 45)
+        frame:SetPoint(anchor, UIParent, "LEFT", 32 / scale, 45 / scale)
     end
 end
 
@@ -27,8 +29,8 @@ local function stopDrag()
     panel:StopMovingOrSizing()
     local x, y = panel:GetLeft(), addon.settings.trackerUp and panel:GetBottom() or panel:GetTop()
     if x and y then
-        addon.settings.trackerX = x / UIParent:GetWidth()
-        addon.settings.trackerY = y / UIParent:GetHeight()
+        addon.settings.trackerX = x * panel:GetScale() / UIParent:GetWidth()
+        addon.settings.trackerY = y * panel:GetScale() / UIParent:GetHeight()
         position(panel)
     end
 end
@@ -41,7 +43,7 @@ local states = {
 local function details(row)
     local task = row.task
     if not task then return end
-    GameTooltip:SetOwner(row, row:GetRight() > UIParent:GetWidth() / 2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+    GameTooltip:SetOwner(row, row:GetRight() * panel:GetScale() > UIParent:GetWidth() / 2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
     GameTooltip:SetText(row.label:GetText())
     local overrides
     for _, target in ipairs(task.targets or {}) do
@@ -86,7 +88,6 @@ local function rowFrame()
     row.tint = row:CreateTexture(nil, "BORDER")
     row.tint:SetAllPoints()
     row.tint:SetTexture(rowTexture)
-    row.tint:SetAlpha(.4)
     row.accent = row:CreateTexture(nil, "ARTWORK")
     -- Sample only the left edge, preserving the row's corner radius.
     local stripe = 3
@@ -158,6 +159,9 @@ local function draw(row, task, now, view, symbols)
     if row.reason then bind(row, nil, nil, nil) end
     local icon, name = UI.Spell(task.spell)
     local color = task.class and RAID_CLASS_COLORS[task.class] or RAID_CLASS_COLORS.PALADIN
+    local opacity = addon.settings.trackerOpacity / 100
+    row.background:SetAlpha(opacity)
+    row.tint:SetAlpha(.4 * opacity)
     local colored = addon.settings.trackerClassColors
     if row.colored ~= colored then
         row.colored = colored

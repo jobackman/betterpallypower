@@ -184,8 +184,9 @@ change protected attributes in combat or present a stale action as a new one.
 - [x] Clip the class stripe and full-row hover glow to the rounded background.
 - [x] Offer class-colored or translucent black row backgrounds, retaining
       the wider class stripe in both styles.
-- [ ] Extend settings with scale, refresh thresholds, permissions, casting
-      preferences and diagnostics.
+- [x] Add tracker scale, background opacity, rebuff threshold, normal blessing
+      preference and free assignment controls.
+- [ ] Extend settings with diagnostics.
 - [ ] Evaluate optional seal and Righteous Fury tracking and localization.
 - [ ] Profile a full raid, test mixed-addon groups and verify a clean install
       from a packaged ZIP before declaring 1.0.0 ready.

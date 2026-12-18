@@ -98,6 +98,8 @@ test("leaving a group discards queued whispers and blocks solo traffic", functio
     advance(6)
     assert(#sent == 0 and not addon.Refresh())
     assert(addon.LocalOnly() and not addon.EditBlock(addon.live.roster.player))
+    assert(addon.EditCommand("free", "on") and addon.settings.free)
+    assert(addon.EditCommand("free", "off") and not addon.settings.free and #sent == 0)
     assert(addon.Edit("P1", "PALADIN", "KINGS"))
     assert(addon.Edit("P1", "AURA", "DEVOTION"))
     assert(addon.Edit("P1", "OVERRIDE", "WISDOM", "P1"))

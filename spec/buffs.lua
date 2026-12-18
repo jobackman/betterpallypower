@@ -48,6 +48,9 @@ test("tracker accepts greater and ranked blessings, uses overrides and checks th
         assert(warriors.active == 2 and warriors.assigned == 2 and warriors.nextExpiry == 190)
         assert(warriors.targets[2].override and warriors.targets[2].spell == "WISDOM")
         assert(warriors.targets[2].buff.status == "expiring")
+        addon.settings.rebuffSeconds = 60
+        assert(addon.TrackBuffs(view, 100, {}).classes[1].targets[2].buff.status == "active")
+        addon.settings.rebuffSeconds = nil
         assert(druids.counts.unassigned == 1 and paladins.counts.active == 1)
         assert(snapshot.auraBuff.status == "missing")
         buffs.player[3] = { spellId = 10293, expirationTime = 0, sourceUnit = "player" }

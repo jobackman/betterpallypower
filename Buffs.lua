@@ -1,5 +1,4 @@
 local _, addon = ...
-local expiringWithin = 120
 
 local function readable(value)
     if not issecretvalue(value) then return value end
@@ -59,7 +58,7 @@ local function scan(member, blessing, aura, restricted)
 end
 
 local function observation(status, expiresAt, lastExpiresAt, now)
-    if status == "active" and expiresAt and expiresAt > 0 and expiresAt - now <= expiringWithin then
+    if status == "active" and expiresAt and expiresAt > 0 and expiresAt - now <= (addon.settings.rebuffSeconds or 120) then
         status = "expiring"
     end
     return { status = status, expiresAt = expiresAt, lastExpiresAt = lastExpiresAt }

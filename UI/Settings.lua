@@ -6,13 +6,46 @@ local defaults = {
     trackerEnabled = false, trackerSolo = true, trackerParty = true,
     trackerRaid = true, trackerBG = true,
     trackerUp = false, trackerClassColors = true, trackerAssignments = true, trackerSettings = true,
-    trackerKeepIcons = false, hideMinimap = false,
+    preferNormal = false, trackerKeepIcons = false, hideMinimap = false,
 }
 
 function UI.SyncSettings()
     for key, check in pairs(page.checks) do
         check:SetChecked(addon.settings[key])
     end
+    local pp = addon.Partner()
+    if pp then page.checks.free:SetChecked(pp.opt.freeassign == true) end
+    local player = addon.live.roster.player
+    page.checks.free:SetEnabled(player and player.class == "PALADIN" and not addon.demo
+        and not addon.settings.passive or false)
+    page.syncing = true
+    for key, slider in pairs(page.sliders) do
+        slider:SetValue(addon.settings[key])
+        slider.updateLabel(addon.settings[key])
+    end
+    page.syncing = nil
+end
+
+local function slider(key, title, x, low, high, step, default, suffix)
+    local value = addon.settings[key]
+    if type(value) ~= "number" or not (value >= low and value <= high) then
+        addon.settings[key] = default
+    end
+    local bar = CreateFrame("Slider", nil, page, "UISliderTemplate")
+    bar:SetPoint("TOPLEFT", x, -253)
+    bar:SetSize(158, 17)
+    bar:SetMinMaxValues(low, high)
+    bar:SetValueStep(step)
+    bar:SetObeyStepOnDrag(true)
+    local label = UI.Label(page, "GameFontHighlight", "TOPLEFT", x, -234)
+    bar.updateLabel = function(n) label:SetText(title .. ": " .. n .. suffix) end
+    bar:SetScript("OnValueChanged", function(self, n)
+        if page.syncing then return end
+        if InCombatLockdown() then return UI.SyncSettings() end
+        addon.settings[key] = math.floor(n + .5)
+        UI.ApplyTrackerSettings()
+    end)
+    page.sliders[key] = bar
 end
 
 local function check(key, text, x, y)
@@ -26,6 +59,12 @@ local function check(key, text, x, y)
         if InCombatLockdown() then
             UI.SyncSettings()
             return addon.Print("Change the tracker out of combat.")
+        end
+        if key == "free" then
+            local ok, message = addon.EditCommand("free", self:GetChecked() and "on" or "off")
+            UI.SyncSettings()
+            if not ok then addon.Print(message) end
+            return
         end
         if key == "hideMinimap" then return UI.MinimapCommand(self:GetChecked() and "off" or "on") end
         addon.settings[key] = self:GetChecked() == true
@@ -50,37 +89,44 @@ function UI.InitSettings()
     end
     page = CreateFrame("Frame", "BetterPallyPowerSettings", UIParent)
     page:Hide()
-    page.checks = {}
+    page.checks, page.sliders = {}, {}
     UI.Label(page, "GameFontNormalLarge", "TOPLEFT", 12, -12, "Better PallyPower")
-    check("trackerEnabled", "Enable buff tracker", 8, 44)
-    UI.Label(page, "GameFontHighlightSmall", "TOPLEFT", 35, -75,
+    check("trackerEnabled", "Enable buff tracker", 8, 36)
+    UI.Label(page, "GameFontHighlightSmall", "TOPLEFT", 35, -65,
         "Click reminders to cast before a pull. The tracker hides in combat.")
 
-    section("Show tracker in", 112)
-    check("trackerSolo", "Solo", 8, 138)
-    check("trackerParty", "Parties", 138, 138)
-    check("trackerRaid", "Raids", 268, 138)
-    check("trackerBG", "Battlegrounds", 398, 138)
+    section("Show tracker in", 92)
+    check("trackerSolo", "Solo", 8, 115)
+    check("trackerParty", "Parties", 115, 115)
+    check("trackerRaid", "Raids", 268, 115)
+    check("trackerBG", "Battlegrounds", 398, 115)
 
-    section("Tracker appearance and position", 192)
-    check("trackerUp", "Grow upward", 8, 218)
-    check("trackerClassColors", "Class-colored backgrounds", 170, 218)
+    section("Tracker appearance and position", 154)
+    check("trackerUp", "Grow upward", 8, 177)
+    check("trackerClassColors", "Class-colored backgrounds", 170, 177)
     local reset = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
-    reset:SetPoint("TOPLEFT", 398, -220)
+    reset:SetPoint("TOPLEFT", 398, -179)
     reset:SetSize(134, 23)
     reset:SetText("Reset position")
     reset:SetScript("OnClick", function() UI.TrackerCommand("reset") end)
-    UI.Label(page, "GameFontHighlightSmall", "TOPLEFT", 35, -253,
+    UI.Label(page, "GameFontHighlightSmall", "TOPLEFT", 35, -207,
         "Hover over the tracker and drag the center grip to move it.")
 
-    section("Tracker shortcuts on hover", 292)
-    check("trackerAssignments", "Assignments", 8, 318)
-    check("trackerSettings", "Settings", 208, 318)
-    check("trackerKeepIcons", "Keep shortcuts visible when all buffs are covered", 8, 350)
-    section("Minimap", 402)
-    check("hideMinimap", "Hide minimap icon", 8, 428)
+    slider("trackerScale", "Scale", 12, 60, 150, 5, 100, "%")
+    slider("trackerOpacity", "Background", 195, 0, 100, 5, 100, "%")
+    slider("rebuffSeconds", "Rebuff before", 378, 0, 300, 15, 120, "s")
+
+    section("Tracker shortcuts on hover", 286)
+    check("trackerAssignments", "Assignments", 8, 309)
+    check("trackerSettings", "Settings", 208, 309)
+    check("trackerKeepIcons", "Keep shortcuts visible when all buffs are covered", 8, 336)
+    section("Casting and assignments", 373)
+    check("preferNormal", "Prefer normal blessings on left-click", 8, 396)
+    check("free", "Allow non-leaders to edit my assignments", 8, 423)
+    section("Minimap", 484)
+    check("hideMinimap", "Hide minimap icon", 8, 507)
     local resetIcon = UI.Button(page, 134, "Reset icon", function() UI.MinimapCommand("reset") end)
-    resetIcon:SetPoint("TOPLEFT", 398, -430)
+    resetIcon:SetPoint("TOPLEFT", 398, -509)
     page:SetScript("OnShow", UI.SyncSettings)
     category = Settings.RegisterCanvasLayoutCategory(page, "Better PallyPower")
     Settings.RegisterAddOnCategory(category)

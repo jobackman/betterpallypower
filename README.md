@@ -112,9 +112,15 @@ at the bottom instead. Assignments and Settings shortcuts sit at the anchored
 end. Toggle either independently or keep them visible between reminders.
 All changes apply immediately and are saved.
 
+Adjust scale (60–150%), background opacity (relative to the default gradient)
+and the rebuff window (0–300 seconds) in settings. Zero seconds means missing
+blessings only. Prefer normal blessings to conserve symbols, or leave Greater
+Blessings preferred. The non-leader permission checkbox mirrors `/bpp free`;
+solo changes apply on joining a group.
+
 Enable with `/bpp tracker on` or the settings page. The former `/bpp bar`
 command now controls the same tracker. Each class with missing blessings
-or blessings due within two minutes gets one row. Hover for the class roster,
+or blessings due within the rebuff window (default two minutes) gets one row. Hover for the class roster,
 assigned spell icons, individual exceptions (*), timers and next cast target.
 The small spell icon on the right shows the next assignment.
 
