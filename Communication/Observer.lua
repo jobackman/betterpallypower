@@ -25,6 +25,10 @@ end
 function addon.PruneObserver()
     local live = addon.live
     local members = live.roster.byID
+    if live.roster.kind == "solo" then
+        live.assignments, peers = {}, {}
+        return
+    end
     for id in pairs(peers) do
         if not members[id] then peers[id] = nil end
     end

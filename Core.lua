@@ -28,6 +28,7 @@ events:SetScript("OnEvent", function(self, event, name, ...)
         db.free = db.free == true
         addon.settings = db
     elseif event == "PLAYER_LOGIN" then
+        self:RegisterEvent("PLAYER_LOGOUT")
         self:RegisterEvent("SPELLS_CHANGED")
         self:RegisterEvent("GROUP_ROSTER_UPDATE")
         self:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -39,6 +40,8 @@ events:SetScript("OnEvent", function(self, event, name, ...)
         addon.live.spells = addon.ScanSpells()
         addon.UpdateTransport()
         if addon.settings.debug then addon.Print("Logged in: " .. addon.version) end
+    elseif event == "PLAYER_LOGOUT" then
+        addon.SaveForReload()
     elseif event == "CHAT_MSG_ADDON" then
         addon.Observe(name, ...)
     elseif event == "SPELLS_CHANGED" then

@@ -18,6 +18,10 @@ Graphical controls are not implemented yet.
 | `/bpp free on` or `off` | Allow or deny non-leaders editing your assignments (default off) |
 | `/bpp debug` | Toggle saved diagnostic logging |
 
+On a quick reload (up to two minutes), BetterPallyPower restores your own
+live assignments only if the character and group roster still match. Other
+players' assignments are learned again from incoming messages.
+
 Assignments default to your own row. Append `@Full Name` to edit another
 paladin, e.g. `/bpp assign mage wisdom @First Last`. Use names from
 `/bpp roster`. This requires leadership, assistant status or that paladin's

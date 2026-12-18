@@ -19,6 +19,31 @@ local function groupKey()
     return addon.Channel() .. ":" .. table.concat(ids, ":")
 end
 
+-- A reload must not announce an empty row over the raid leader's edits.
+-- Cache only our own live row, not peer permissions or demo data.
+function addon.SaveForReload()
+    local db, live = addon.settings, addon.live
+    db.resume = nil
+    local player = live.roster.player
+    if not player or live.roster.kind == "solo" or C_AddOns.IsAddOnLoaded("PallyPower") then return end
+    local row = live.assignments[player.id]
+    if row then
+        db.resume = { time = GetServerTime(), player = player.id, group = groupKey(), row = row }
+    end
+end
+
+local function restore(key)
+    local saved = addon.settings.resume
+    if type(saved) ~= "table" or type(saved.time) ~= "number" then return end
+    local age = GetServerTime() - saved.time
+    local player = addon.live.roster.player
+    if age < 0 or age > 120 or saved.player ~= player.id or saved.group ~= key then return end
+    local row = saved.row
+    if type(row) ~= "table" or type(row.classes) ~= "table" or type(row.overrides) ~= "table" then return end
+    if not addon.live.assignments[player.id] then addon.live.assignments[player.id] = row end
+    addon.settings.resume = nil
+end
+
 local function transmit(message, target)
     local block = addon.SendBlock()
     if block then return false, block end
@@ -126,12 +151,16 @@ function addon.UpdateTransport()
     end
     local key = groupKey()
     if session and session.key == key then return end
+    restore(key)
     local queue = { key = key, jobs = {}, reports = {} }
     session = queue
     -- Wait for joins and login events to settle. Don't reset the global
     -- request cooldown on every roster change.
     C_Timer.After(math.max(1, nextRequest - GetTime()), function()
-        if session == queue then addon.Refresh() end
+        if session == queue then
+            addon.settings.resume = nil
+            addon.Refresh()
+        end
     end)
 end
 

@@ -194,3 +194,31 @@ test("free assignment controls both directions and future reports", function()
     assert(addon.live.assignments.P1.classes.WARRIOR == "WISDOM")
     advance(1)
 end)
+
+test("only our live row resumes on a quick reload with the same group", function()
+    function GetServerTime() return math.floor(now) end
+    frame:fire("PLAYER_LOGOUT")
+    local saved = assert(addon.settings.resume)
+    assert(saved.row == addon.live.assignments.P1)
+    local function relog(cache)
+        addon.settings.resume = cache
+        addon.live.assignments = {}
+        addon.demo = true
+        addon.UpdateTransport()
+        addon.demo = nil
+        frame:fire("PLAYER_ENTERING_WORLD")
+        advance(6)
+    end
+    sent = {}
+    relog(saved)
+    assert(addon.live.assignments.P1.aura == "CONCENTRATION")
+    assert(not addon.live.assignments.P3)
+    assert(addon.Decode(sent[1].message).classes.WARRIOR == "WISDOM")
+    units.party1.guid = "P4"
+    relog(saved)
+    assert(not addon.live.assignments.P1)
+    units.party1.guid = "P3"
+    advance(121)
+    relog(saved)
+    assert(not addon.live.assignments.P1)
+end)
