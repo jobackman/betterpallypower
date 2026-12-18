@@ -1,46 +1,28 @@
 local addon, test = ...
+local normal, greater = { id = 19838 }, { id = 25782 }
+local view = { spells = { MIGHT = normal, GREATER_MIGHT = greater, DEVOTION = { id = 465 } },
+    roster = { player = { name = "Lina" } } }
+local first = { member = { name = "Alden" }, spell = "MIGHT" }
+local second = { member = { name = "Bryn" }, spell = "MIGHT" }
+local task = { class = "WARRIOR", targets = { first, second }, missing = { second }, expiring = { first } }
 
-local function fixture()
-    local roster = addon.BuildRoster("party", {
-        { name = "Lina", class = "PALADIN", isPlayer = true, unit = "player" },
-        { name = "Alden", class = "WARRIOR", unit = "party1" },
-        { name = "Bryn", class = "WARRIOR", unit = "party2" },
-    })
-    local row = { classes = { WARRIOR = "MIGHT", PALADIN = "KINGS", MAGE = "KINGS" },
-        overrides = {}, aura = "DEVOTION" }
-    local spells = { MIGHT = { id = 19838 }, GREATER_MIGHT = { id = 25782 },
-        KINGS = { id = 20217 }, GREATER_KINGS = { id = 25898 }, DEVOTION = { id = 465 } }
-    return { roster = roster, spells = spells, assignments = { Lina = row } }, row
-end
-
-test("cast plan selects known class and player spells without spending a reagent on a singleton", function()
-    local view = fixture()
-    local actions = addon.CastPlan(view, function(member) return member.name == "Alden" end)
-    assert(#actions == 3 and actions[1].id == 465 and actions[1].target.isPlayer)
-    assert(actions[2].class == "WARRIOR" and actions[2].id == 25782 and actions[2].target.unit == "party2")
-    assert(actions[3].id == 20217 and not actions[3].class)
-    assert(not addon.CastPlan(view, function() return true end)[2].target)
+test("both tracker clicks prefer missing over expiring and use known spell variants", function()
+    local member, left, right = addon.TrackerActions(task, view)
+    assert(member == second.member and left == greater and right == normal)
+    local fallback = { spells = { MIGHT = normal } }
+    member, left, right = addon.TrackerActions(task, fallback)
+    assert(left == normal and right == normal)
 end)
 
-test("mixed assignments and unknown Greater spells use explicit normal actions", function()
-    local view, row = fixture()
-    local function plan() return addon.CastPlan(view, function() end) end
-    row.overrides.Alden = "KINGS"
-    local actions = plan()
-    assert(#actions == 4 and actions[2].target.name == "Alden" and actions[2].id == 20217)
-    assert(actions[3].target.name == "Bryn" and actions[3].id == 19838)
-    row.overrides.Alden, view.spells.GREATER_MIGHT = nil, nil
-    assert(plan()[2].id == 19838 and plan()[3].id == 19838)
-    view.spells.MIGHT = nil
-    assert(not plan()[2].id)
-    row.classes.WARRIOR, row.overrides.Bryn = nil, "KINGS"
-    assert(plan()[2].target.name == "Bryn" and plan()[2].id == 20217)
+test("even covered exceptions prevent class casts; earliest expiry is next", function()
+    local mixed = { class = "WARRIOR", targets = { first, { override = true, spell = "KINGS" } },
+        missing = {}, expiring = { first } }
+    local member, left, right = addon.TrackerActions(mixed, view)
+    assert(member == first.member and left == normal and right == normal)
 end)
 
-test("demo preview never supplies castable spell IDs", function()
-    local demo = addon.NewDemo(0)
-    demo.spells = { DEVOTION = { id = 465 } }
-    local actions = addon.CastPlan(demo, function() error("must not query live units") end)
-    assert(#actions == 9)
-    for _, action in ipairs(actions) do assert(not action.id) end
+test("aura is left click only and demo cannot arm actions", function()
+    local member, left, right = addon.TrackerActions({ spell = "DEVOTION" }, view)
+    assert(member == view.roster.player and left.id == 465 and not right)
+    assert(not addon.TrackerActions(task, { demo = true }))
 end)

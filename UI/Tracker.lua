@@ -1,8 +1,8 @@
 local _, addon = ...
 local UI = addon.UI
 local panel, driver
-local enabled, moving, suspended, wasDemo
-local width, rowHeight, limit = 214, 26, 4
+local enabled, moving, suspended
+local width, rowHeight = 202, 36
 
 local function timeLeft(expiry, now)
     local seconds = math.max(0, math.ceil(expiry - now))
@@ -32,141 +32,161 @@ local function stopDrag()
     end
 end
 
-local function place(row, index)
-    row:ClearAllPoints()
-    row:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -(index - 1) * rowHeight)
+local states = {
+    missing = "|cffff9977Missing|r", active = "|cff87dc94Active|r", unknown = "Unknown",
+    offline = "Offline", outOfRange = "Out of range", dead = "Dead", unassigned = "Unassigned",
+}
+
+local function details(row)
+    local task = row.task
+    if not task then return end
+    GameTooltip:SetOwner(row, row:GetRight() > UIParent:GetWidth() / 2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+    GameTooltip:SetText(row.label:GetText())
+    local overrides
+    for _, target in ipairs(task.targets or {}) do
+        if target.override then overrides = true end
+        local buff = target.buff
+        local status = states[buff.status]
+        if buff.expiresAt and buff.expiresAt > 0 then
+            local color = buff.status == "expiring" and "|cffffcf55" or "|cff87dc94"
+            status = color .. timeLeft(buff.expiresAt, GetTime()) .. "|r"
+        end
+        local icon = target.spell and ("|T%s:14|t "):format(UI.Spell(target.spell)) or ""
+        GameTooltip:AddDoubleLine(icon .. target.name .. (target.override and " *" or ""),
+            status or "Unknown", 1, 1, 1, .8, .8, .8)
+    end
+    if overrides then GameTooltip:AddLine("* Individual assignment", .8, .8, .8) end
+    if row.reason then
+        GameTooltip:AddLine(row.reason, 1, .82, 0)
+    else
+        GameTooltip:AddLine("Target: " .. row.target, 1, 1, 1)
+        for i, click in ipairs({"Left", "Right"}) do
+            local id = row:GetAttribute("spell" .. i)
+            if id then GameTooltip:AddLine(click .. ": " .. C_Spell.GetSpellName(id), 1, .82, 0) end
+        end
+    end
+    GameTooltip:Show()
 end
 
 local function rowFrame()
-    local row = CreateFrame("Frame", nil, panel)
+    local row = CreateFrame("Button", nil, panel, "SecureActionButtonTemplate")
     row:SetSize(width, rowHeight)
-    UI.Fill(row, 0, 0, 0, 0.26)
+    row:RegisterForClicks("LeftButtonDown", "LeftButtonUp", "RightButtonDown", "RightButtonUp")
+    UI.Fill(row, 0.02, 0.03, 0.04, 0.42)
+    local line = row:CreateTexture(nil, "BORDER")
+    line:SetColorTexture(1, 1, 1, .13)
+    line:SetPoint("BOTTOMLEFT")
+    line:SetSize(width, 1)
+    local highlight = row:CreateTexture(nil, "HIGHLIGHT")
+    highlight:SetAllPoints()
+    highlight:SetColorTexture(1, .77, .05, .22)
     row.icon = row:CreateTexture(nil, "ARTWORK")
-    row.icon:SetSize(20, 20)
-    row.icon:SetPoint("LEFT", 4, 0)
-    row.icon:SetTexCoord(0.055, 0.945, 0.055, 0.945)
-    row.label = UI.Label(row, "GameFontHighlight", "LEFT", 30, 0)
-    row.label:SetWidth(92)
-    row.label:SetWordWrap(false)
-    row.label:SetJustifyH("LEFT")
-    row.status = UI.Label(row, "GameFontHighlightSmall", "RIGHT", -5, 0)
-    for _, label in ipairs({ row.label, row.status }) do
-        label:SetShadowColor(0, 0, 0, 1)
-        label:SetShadowOffset(1, -1)
-    end
-    UI.Hover(row)
-    row:SetMouseClickEnabled(false)
+    row.icon:SetSize(30, 30)
+    row.icon:SetPoint("LEFT", 2, 0)
+    row.label = UI.Label(row, "GameFontNormal", "LEFT", 39, 7)
+    row.status = UI.Label(row, "GameFontHighlightSmall", "LEFT", 39, -7)
+    row.spell = row:CreateTexture(nil, "ARTWORK")
+    row.spell:SetSize(19, 19)
+    row.spell:SetPoint("RIGHT", -7, 0)
+    row:SetScript("OnEnter", details)
+    row:SetScript("OnLeave", function(self)
+        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end)
     return row
 end
 
-local function title(task)
-    return task.class and LOCALIZED_CLASS_NAMES_MALE[task.class] or "Your aura"
+local function bind(row, unit, left, right)
+    if row:GetAttribute("unit") == unit and row:GetAttribute("spell1") == left
+        and row:GetAttribute("spell2") == right then return end
+    row:SetAttribute("type1", nil)
+    row:SetAttribute("type2", nil)
+    row:SetAttribute("unit", unit)
+    row:SetAttribute("spell1", left)
+    row:SetAttribute("spell2", right)
+    if left then row:SetAttribute("type1", "spell") end
+    if right then row:SetAttribute("type2", "spell") end
 end
 
-local function taskDetails(task, now)
-    local entries = {}
-    local function add(label, targets)
-        for _, target in ipairs(targets) do
-            local timer = target.buff.expiresAt and (" (" .. timeLeft(target.buff.expiresAt, now) .. ")") or ""
-            entries[#entries + 1] = label .. ": " .. target.name .. timer
+local function configure(row, task, view)
+    if view.demo then return "Demo preview — casting disabled." end
+    if moving then return "Lock the tracker to cast." end
+    local member, left, right = addon.TrackerActions(task, view)
+    if not left then return "Spell not learned." end
+    local unit = member.isPlayer and "player" or member.unit
+    if not unit then return "No available target." end
+    if not member.isPlayer then
+        local guid = UnitGUID(unit)
+        if issecretvalue(guid) or not member.guid or guid ~= member.guid then
+            return "Waiting for a readable target."
         end
     end
-    add("Missing", task.missing)
-    add("Expiring", task.expiring)
-    return table.concat(entries, "\n")
+    row.target = member.name
+    bind(row, unit, left.id, right and right.id)
 end
 
-local function drawTask(row, task, now)
-    local texture, spell = UI.Spell(task.spell)
-    local label = title(task)
-    row.icon:SetTexture(texture)
-    row.label:SetText(label)
-    local missing, expiring = #task.missing, #task.expiring
-    if not task.class then
-        row.status:SetText("|cffff8b73Switch aura|r")
-    elseif missing > 0 then
-        row.status:SetText(("|cffff8b73%d missing|r"):format(missing))
+local function draw(row, task, now, view)
+    row.task = task
+    row.reason = configure(row, task, view)
+    if row.reason then bind(row, nil, nil, nil) end
+    local icon, name = UI.Spell(task.spell)
+    row.spell:SetShown(task.class ~= nil)
+    if task.class then
+        row.icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
+        row.icon:SetTexCoord(unpack(CLASS_ICON_TCOORDS[task.class]))
+        row.label:SetText(LOCALIZED_CLASS_NAMES_MALE[task.class])
+        row.spell:SetTexture(icon)
+        local status = {}
+        if #task.missing > 0 then status[1] = #task.missing .. " missing" end
+        if task.nextExpiry then status[#status + 1] = "Due " .. timeLeft(task.nextExpiry, now) end
+        row.status:SetText(table.concat(status, "  ·  "))
     else
-        row.status:SetText(("|cffffd100%d due · %s|r"):format(expiring, timeLeft(task.nextExpiry, now)))
+        row.icon:SetTexture(icon)
+        row.icon:SetTexCoord(.05, .95, .05, .95)
+        row.label:SetText(name)
+        row.status:SetText("Switch aura")
     end
-    row.tip = label .. " — " .. spell
-    row.detail = taskDetails(task, now)
+    row:Show()
+    if GameTooltip:IsOwned(row) then details(row) end
 end
 
-local function updateTooltip(row)
-    if GameTooltip:IsOwned(row) then row:GetScript("OnEnter")(row) end
-end
-
-local function conceal(frame)
-    if GameTooltip:IsOwned(frame) then GameTooltip:Hide() end
-    frame:Hide()
-end
-
-local function render(tasks, now)
-    local visible = math.min(#tasks, limit)
-    local overflow = #tasks > visible
-    local offset = moving and 1 or 0
-    panel.handle:SetShown(not not moving)
-    panel:SetHeight(math.max(1, visible + (overflow and 1 or 0) + offset) * rowHeight)
-    for i = 1, visible do
-        local row = panel.rows[i] or rowFrame()
-        panel.rows[i] = row
-        place(row, i + offset)
-        drawTask(row, tasks[i], now)
-        row:Show()
-        updateTooltip(row)
-    end
-    for i = visible + 1, #panel.rows do conceal(panel.rows[i]) end
-
-    local more = panel.more
-    if overflow then
-        place(more, visible + offset + 1)
-        local details = {}
-        for i = visible + 1, #tasks do
-            local task = tasks[i]
-            local _, spell = UI.Spell(task.spell)
-            details[#details + 1] = title(task) .. " — " .. spell .. "\n" .. taskDetails(task, now)
-        end
-        more.tip = ("%d more reminders"):format(#tasks - visible)
-        more.detail = table.concat(details, "\n\n")
-        more.label:SetText("+" .. more.tip)
-        more:Show()
-        updateTooltip(more)
-    else
-        conceal(more)
-    end
-    panel:SetShown(visible > 0 or moving == true)
+local function retire(row)
+    if GameTooltip:IsOwned(row) then GameTooltip:Hide() end
+    bind(row, nil, nil, nil)
+    row.task = nil
+    row:Hide()
 end
 
 local function refresh()
-    if not enabled or suspended then return end
-    local view = addon.View()
-    wasDemo = view.demo
-    local now = GetTime()
+    if not enabled or suspended or InCombatLockdown() then return end
+    local view, now = addon.View(), GetTime()
     local snapshot
     snapshot, panel.cache = addon.TrackBuffs(view, now, panel.cache)
-    render(addon.BuffReminders(snapshot), now)
-end
-
-local function hidePanel()
-    for _, row in ipairs(panel.rows) do conceal(row) end
-    conceal(panel.more)
-    panel:Hide()
+    local tasks = addon.BuffReminders(snapshot)
+    local offset = moving and 1 or 0
+    panel.handle:SetShown(not not moving)
+    panel:SetHeight(math.max(1, #tasks + offset) * rowHeight)
+    for i, task in ipairs(tasks) do
+        local row = panel.rows[i] or rowFrame()
+        panel.rows[i] = row
+        row:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -(i - 1 + offset) * rowHeight)
+        draw(row, task, now, view)
+    end
+    for i = #tasks + 1, #panel.rows do retire(panel.rows[i]) end
+    panel:SetShown(#tasks > 0 or moving == true)
 end
 
 local function create()
-    panel = CreateFrame("Frame", "BetterPallyPowerTracker", UIParent)
-    panel:SetSize(width, rowHeight)
+    local gate = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
+    gate:SetAllPoints(UIParent)
+    RegisterStateDriver(gate, "visibility", "[combat] hide; show")
+    panel = CreateFrame("Frame", "BetterPallyPowerTracker", gate)
+    panel:SetWidth(width)
     panel:SetFrameStrata("MEDIUM")
     panel:SetClampedToScreen(true)
     panel:SetMovable(true)
     panel:Hide()
     panel.rows, panel.cache = {}, {}
     position(panel)
-    panel.more = rowFrame()
-    panel.more.label:SetPoint("LEFT", 6, 0)
-    panel.more.label:SetWidth(width - 12)
-    panel.more:Hide()
 
     local handle = CreateFrame("Button", nil, panel)
     panel.handle = handle
@@ -190,11 +210,9 @@ local function create()
     driver = CreateFrame("Frame")
     driver:SetScript("OnEvent", function(_, event)
         suspended = event == "PLAYER_REGEN_DISABLED"
-        if suspended then
+        if not suspended and not InCombatLockdown() then
             stopDrag()
             moving = false
-            hidePanel()
-        else
             refresh()
         end
     end)
@@ -226,12 +244,13 @@ local function setEnabled(on)
         driver:UnregisterAllEvents()
         driver:Hide()
         panel.cache = {}
-        hidePanel()
+        for _, row in ipairs(panel.rows) do retire(row) end
+        panel:Hide()
     end
 end
 
 function UI.InitTracker()
-    if addon.settings.trackerEnabled == true then setEnabled(true) end
+    if addon.settings.trackerEnabled and not InCombatLockdown() then setEnabled(true) end
 end
 
 function UI.ToggleTracker()
@@ -239,8 +258,10 @@ function UI.ToggleTracker()
 end
 
 function UI.TrackerCommand(arg)
+    if InCombatLockdown() or suspended and enabled then
+        return addon.Print("Change the tracker out of combat.")
+    end
     if arg == "move" then
-        if InCombatLockdown() or suspended and enabled then return addon.Print("Move the tracker out of combat.") end
         moving = true
         if enabled then refresh() else setEnabled(true) end
     elseif arg == "reset" then
@@ -257,7 +278,5 @@ function UI.TrackerCommand(arg)
 end
 
 function UI.RefreshTracker()
-    -- Update demo edits immediately. Live sync bursts can wait for the next
-    -- tick, which runs even when a clear overlay has hidden itself.
-    if enabled and not suspended and (addon.demo or wasDemo) then refresh() end
+    if enabled then refresh() else UI.InitTracker() end
 end

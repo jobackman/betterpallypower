@@ -138,9 +138,8 @@ edits appear on both clients and incoming changes update the open window.
       including overrides and the local paladin's assigned aura.
 - [x] Cache last readable expiration times. Distinguish unknown from missing
       and refresh when data becomes readable; last-seen timers aren't coverage.
-- [x] Show only missing and expiring assignments in a movable, click-through
-      pre-pull overlay. Group by class and spell, cap visible reminders at
-      four, and put affected players in tooltips.
+- [x] Show one interactive row per actionable class plus a missing aura.
+      Include class roster, assignments, exceptions and timers on hover.
 - [x] Hide reminders when there's nothing actionable or combat starts. Keep
       offline, dead, out-of-range and unreadable targets out of reminders.
 
@@ -149,11 +148,10 @@ Restricted values must not produce Lua errors or false missing-buff warnings.
 
 ### Phase 5 — Secure casting (0.4.0)
 
-- [x] Plan class casts for uniform assignments with a known Greater Blessing.
-      Use individual normal blessings for singletons, overrides and fallback.
-- [x] Add an opt-in secure pre-pull buff bar with player, class and aura
-      buttons, separate from the click-through reminders. Disable casting
-      in demo; use a secure visibility driver for combat.
+- [x] Merge the secure buff bar into the tracker. Left-click prefers Greater
+      Blessings, right-click uses normal blessings. Protect class exceptions
+      with single-target casts. Prefer missing buffs, then earliest expiry.
+- [x] Disable casting in demo and move modes; use secure combat visibility.
 - [x] Check action selection, secure attributes and demo disarming locally.
 - [ ] Validate actual casting, targeting, button visibility and combat
       lockdown in Forever before adding keybindings.

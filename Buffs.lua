@@ -83,7 +83,7 @@ end
 local function addTarget(group, member, spell, result, override)
     local status = result.status
     local targets = group.targets
-    targets[#targets + 1] = { name = member.name, spell = spell, buff = result, override = override }
+    targets[#targets + 1] = { member = member, name = member.name, spell = spell, buff = result, override = override }
     group.counts[status] = (group.counts[status] or 0) + 1
     if spell then group.assigned = group.assigned + 1 end
     if status == "active" or status == "expiring" then
@@ -155,43 +155,40 @@ function addon.TrackBuffs(view, now, cache)
     return result, view.demo and cache or nextCache
 end
 
--- Keep the overlay focused on action. An unavailable or unreadable target
--- isn't a rebuff task, and a class may need different spells due to overrides.
+-- One row per actionable class. Retain the full group for the tooltip
+-- and for checking whether a Greater Blessing would conflict.
 function addon.BuffReminders(snapshot)
     local tasks = {}
-    local function add(task, target)
-        local buff = target.buff
-        if buff.status == "missing" then
-            table.insert(task.missing, target)
-        elseif buff.status == "expiring" and buff.expiresAt then
-            table.insert(task.expiring, target)
-            task.nextExpiry = math.min(task.nextExpiry or buff.expiresAt, buff.expiresAt)
-        end
-    end
-    local function task(spell, class)
-        local item = { spell = spell, class = class, missing = {}, expiring = {}, order = #tasks + 1 }
-        tasks[#tasks + 1] = item
-        return item
-    end
     if snapshot.auraBuff and snapshot.auraBuff.status == "missing" then
-        add(task(snapshot.aura), { name = "You", buff = snapshot.auraBuff })
+        tasks[1] = { spell = snapshot.aura }
     end
     for _, group in ipairs(snapshot.classes) do
-        local bySpell = {}
+        local missing, expiring = {}, {}
         for _, target in ipairs(group.targets) do
-            local status = target.buff.status
-            if target.spell and (status == "missing" or (status == "expiring" and target.buff.expiresAt)) then
-                local item = bySpell[target.spell] or task(target.spell, group.class)
-                bySpell[target.spell] = item
-                add(item, target)
+            local buff = target.buff
+            if target.spell and buff.status == "missing" then
+                missing[#missing + 1] = target
+            elseif target.spell and buff.status == "expiring" and buff.expiresAt then
+                expiring[#expiring + 1] = target
             end
+        end
+        table.sort(expiring, function(a, b)
+            if a.buff.expiresAt == b.buff.expiresAt then return a.name < b.name end
+            return a.buff.expiresAt < b.buff.expiresAt
+        end)
+        local nextTarget = missing[1] or expiring[1]
+        if nextTarget then
+            tasks[#tasks + 1] = {
+                class = group.class, targets = group.targets, spell = nextTarget.spell,
+                missing = missing, expiring = expiring, order = #tasks + 1,
+                nextExpiry = expiring[1] and expiring[1].buff.expiresAt,
+            }
         end
     end
     table.sort(tasks, function(a, b)
         if not a.class or not b.class then return not a.class and b.class ~= nil end
         if (#a.missing > 0) ~= (#b.missing > 0) then return #a.missing > 0 end
-        if a.nextExpiry and b.nextExpiry and a.nextExpiry ~= b.nextExpiry then return a.nextExpiry < b.nextExpiry end
-        if (a.nextExpiry ~= nil) ~= (b.nextExpiry ~= nil) then return a.nextExpiry ~= nil end
+        if #a.missing == 0 and a.nextExpiry ~= b.nextExpiry then return a.nextExpiry < b.nextExpiry end
         return a.order < b.order
     end)
     return tasks

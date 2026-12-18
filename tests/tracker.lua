@@ -1,25 +1,25 @@
 local command = SlashCmdList.BETTERPALLYPOWER
 
-test("buff reminders show a bounded click-through list of actionable buffs", function()
+test("buff reminders show a single interactive class list of actionable buffs", function()
     command("demo")
     command("tracker on")
     local tracker = BetterPallyPowerTracker
     assert(tracker:IsShown() and BetterPallyPowerDB.trackerEnabled)
     assert(not tracker.handle:IsShown())
-    assertEquals(4, #tracker.rows)
-    assert(tracker:GetHeight() <= 130 and tracker:GetWidth() < 240)
+    assert(#tracker.rows > 4 and #tracker.rows <= 9)
+    assert(tracker:GetWidth() < 240)
     assert(tracker.rows[1].icon:GetTexture())
     assert(tracker.rows[1].status:GetText():find("missing"))
-    assert(not tracker.rows[1]:IsMouseClickEnabled())
-    assert(tracker.more:IsShown() and not tracker.more:IsMouseClickEnabled())
+    local seen = {}
     for _, row in ipairs(tracker.rows) do
-        assert(not row.detail:find("Unknown") and not row.detail:find("Offline"))
+        assert(row:IsMouseClickEnabled() and not row:GetAttribute("type1") and not row:GetAttribute("type2"))
+        assert(not seen[row.task.class])
+        seen[row.task.class] = true
     end
-
-    A_Admin.FireEvent("PLAYER_REGEN_DISABLED")
-    assert(not tracker:IsShown())
-    A_Admin.FireEvent("PLAYER_REGEN_ENABLED")
-    assert(tracker:IsShown())
+    local first = tracker.rows[1]
+    first:GetScript("OnEnter")(first)
+    assert(GameTooltip:IsOwned(first))
+    first:GetScript("OnLeave")(first)
 
     local minimap = BetterPallyPowerMinimapButton
     minimap:Click("RightButton")
@@ -34,7 +34,7 @@ test("empty reminders disappear and move mode can still reveal a handle", functi
     local tracker = BetterPallyPowerTracker
     local mine = BetterPallyPowerFrame.rows[1]
     mine.aura:GetScript("OnMouseWheel")(mine.aura, -1)
-    assertEquals("Your aura", tracker.rows[1].label:GetText())
+    assertEquals("Switch aura", tracker.rows[1].status:GetText())
     mine.aura:Click("RightButton")
     for _, cell in ipairs(mine.cells) do cell:Click("RightButton") end
     assert(not tracker:IsShown() and BetterPallyPowerDB.trackerEnabled)
@@ -45,4 +45,47 @@ test("empty reminders disappear and move mode can still reveal a handle", functi
     assert(not tracker:IsShown())
     command("tracker off")
     BetterPallyPowerFrame:Hide()
+end)
+
+test("live tracker binds both clicks, pauses in combat and disarms on demo or disable", function()
+    local partySize = GetNumSubgroupMembers
+    GetNumSubgroupMembers = function() return 0 end
+    A_Admin.FireEvent("GROUP_ROSTER_UPDATE")
+    local known, restricted = C_SpellBook.IsSpellKnown, C_Secrets.ShouldAurasBeSecret
+    local getAura = C_UnitAuras.GetAuraDataByIndex
+    C_SpellBook.IsSpellKnown = function(id) return id == 20217 or id == 25898 or id == 465 end
+    C_Secrets.ShouldAurasBeSecret = function() return false end
+    C_UnitAuras.GetAuraDataByIndex = function() end
+    A_Admin.FireEvent("SPELLS_CHANGED")
+    command("assign paladin kings")
+    command("aura devotion")
+    command("tracker on")
+    local rows = BetterPallyPowerTracker.rows
+    assertEquals(465, rows[1]:GetAttribute("spell1"))
+    assert(not rows[1]:GetAttribute("type2"))
+    local row = rows[2]
+    assertEquals("player", row:GetAttribute("unit"))
+    assertEquals("spell", row:GetAttribute("type1"))
+    assertEquals("spell", row:GetAttribute("type2"))
+    assertEquals(25898, row:GetAttribute("spell1"))
+    assertEquals(20217, row:GetAttribute("spell2"))
+    local lockdown = InCombatLockdown
+    InCombatLockdown = function() return true end
+    A_Admin.FireEvent("PLAYER_REGEN_DISABLED")
+    command("tracker off")
+    command("demo")
+    assert(BetterPallyPowerDB.trackerEnabled and row:GetAttribute("spell1") == 25898)
+    InCombatLockdown = lockdown
+    A_Admin.FireEvent("PLAYER_REGEN_ENABLED")
+    command("demo")
+    assert(not row:GetAttribute("type1") and not row:GetAttribute("type2") and not row:GetAttribute("unit"))
+    BetterPallyPowerFrame:Hide()
+    assertEquals(25898, row:GetAttribute("spell1"))
+    command("tracker off")
+    assert(not row:GetAttribute("type1") and not row:GetAttribute("spell2"))
+    C_SpellBook.IsSpellKnown, C_Secrets.ShouldAurasBeSecret = known, restricted
+    GetNumSubgroupMembers = partySize
+    A_Admin.FireEvent("GROUP_ROSTER_UPDATE")
+    C_UnitAuras.GetAuraDataByIndex = getAura
+    A_Admin.FireEvent("SPELLS_CHANGED")
 end)

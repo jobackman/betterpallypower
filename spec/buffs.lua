@@ -121,11 +121,11 @@ test("reminders prioritize missing assignments, group overrides, and omit non-ac
         },
     }
     local reminders = addon.BuffReminders(snapshot)
-    assert(#reminders == 4 and reminders[1].spell == "DEVOTION")
+    assert(#reminders == 3 and reminders[1].spell == "DEVOTION")
     assert(#reminders[2].missing == 1 and reminders[2].missing[1].name == "B")
-    assert(#reminders[2].expiring == 1 and reminders[2].expiring[1].name == "C")
+    assert(#reminders[2].expiring == 2 and reminders[2].expiring[1].name == "C")
     assert(reminders[3].class == "ROGUE" and reminders[3].nextExpiry == 119)
-    assert(reminders[4].class == "WARRIOR" and reminders[4].spell == "KINGS")
+    assert(#reminders[2].targets == 6 and reminders[3].expiring[1].name == "J")
     assert(#addon.BuffReminders({ classes = {} }) == 0)
 end)
 

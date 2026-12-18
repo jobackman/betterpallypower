@@ -8,8 +8,7 @@ The assignment window supports live blessing and aura edits.
 | --- | --- |
 | `/bpp` | Toggle the assignment manager |
 | `/bpp minimap on`, `off` or `reset` | Show, hide or reset the minimap button |
-| `/bpp bar on`, `off` or `reset` | Show, hide or reposition the secure buff bar |
-| `/bpp tracker on`, `off`, `move` or `reset` | Toggle, move or reset the buff reminder overlay |
+| `/bpp tracker on`, `off`, `move` or `reset` | Toggle, move or reset the interactive buff tracker |
 | `/bpp help` | Show the version and commands |
 | `/bpp demo` | Toggle a temporary 40-player raid with four paladins |
 | `/bpp roster` | List live or demo members, roles and leadership in chat |
@@ -76,35 +75,24 @@ override for the selected player.
 Use `/bpp demo` to preview a simulated raid. Exit Demo restores the current
 live roster. Closing the window also leaves demo mode so sync isn't left paused.
 
-### Buff bar (prototype)
+### Interactive pre-pull tracker
 
-Use `/bpp bar on` or the minimap menu to enable the separate pre-pull
-casting bar. Drag the handle on the left to move it. Hover a button for
-the spell and target. Left-clicking a live button attempts a **real cast**.
-The bar is hidden in combat; demo icons are previews and cannot cast.
+Enable with `/bpp tracker on` or the minimap menu. The former `/bpp bar`
+command now controls the same tracker. Each class with missing blessings
+or blessings due within two minutes gets one row. Hover for the class roster,
+assigned spell icons, individual exceptions (*), timers and next cast target.
+The small spell icon on the right shows the next assignment.
 
-- **Aura** activates your assigned aura.
-- **Class name** casts a known Greater Blessing on an available class member
-  when multiple players share the assignment. This can consume a reagent.
-- **Player name** casts a normal blessing. These buttons are used for solo
-  players, classes with individual overrides, and unknown Greater Blessings.
+- **Left-click** casts a learned Greater Blessing (even solo, potentially
+  consuming a reagent). If unknown or the class has an individual exception,
+  it uses a normal blessing instead.
+- **Right-click** casts the normal blessing on one player. Both clicks
+  prioritize missing buffs, then the earliest expiration.
+- **Left-click a missing aura** to activate it.
 
-The bar follows assignments, not reminder status. Gray icons have no cast
-action; hover for the reason. The tracker remains click-through. This
-prototype needs live verification of spell targeting and combat transitions.
-
-### Pre-pull buff reminders
-
-Enable the overlay with `/bpp tracker on` or the minimap right-click menu.
-It shows your missing aura and groups missing or expiring blessings by class
-and spell, including individual overrides. Buffs are due when they have two
-minutes or less remaining. Up to four reminders appear at once; hover a row
-or the overflow line for the spell and affected players.
-
-The overlay is click-through outside move mode, hides when there's no
-actionable reminder, and pauses in combat. Unreadable buffs and offline,
-dead, or out-of-range players are not treated as missing. An empty overlay
-therefore isn't a guarantee of full coverage.
+Only actionable rows appear. Offline, dead, out-of-range and unreadable
+members don't create reminders; an empty tracker doesn't guarantee coverage.
+The tracker hides in combat. Demo and move mode disable casting.
 
 Use `/bpp tracker move`, drag the handle, then right-click it to lock. Position
 and enabled state are saved. Try `/bpp demo` followed by `/bpp tracker on` to

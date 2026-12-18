@@ -29,6 +29,8 @@ events:SetScript("OnEvent", function(self, event, name, ...)
         db.debug = db.debug == true
         db.free = db.free == true
         db.passive = db.passive == true
+        if db.barEnabled then db.trackerEnabled = true end
+        db.barEnabled, db.barX, db.barY = nil, nil, nil
         addon.settings = db
     elseif event == "PLAYER_LOGIN" then
         self:RegisterEvent("PLAYER_LOGOUT")
@@ -45,14 +47,13 @@ events:SetScript("OnEvent", function(self, event, name, ...)
         if addon.settings.debug then addon.Print("Logged in: " .. addon.version) end
         addon.UI.InitMinimap()
         addon.UI.InitTracker()
-        addon.UI.RefreshBar()
     elseif event == "PLAYER_LOGOUT" then
         addon.SaveForReload()
     elseif event == "CHAT_MSG_ADDON" then
         if addon.Observe(name, ...) then addon.UI.Refresh() end
     elseif event == "SPELLS_CHANGED" then
         addon.live.spells = addon.ScanSpells()
-        addon.UI.RefreshBar()
+        addon.UI.RefreshTracker()
     else
         if event == "UNIT_NAME_UPDATE" and name ~= "player"
             and not name:match("^raid%d+$") and not name:match("^party%d+$") then return end
@@ -72,7 +73,6 @@ function addon.ExitDemo()
     addon.demo = nil
     addon.UpdateTransport()
     addon.UI.RefreshTracker()
-    addon.UI.RefreshBar()
     addon.Print("Demo off. Back to your live group.")
 end
 
@@ -82,15 +82,13 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
     command = command:lower()
     if command == "" then
         addon.UI.Toggle()
-    elseif command == "bar" then
-        addon.UI.BarCommand(args:lower())
-    elseif command == "tracker" then
+    elseif command == "tracker" or command == "bar" then
         addon.UI.TrackerCommand(args:lower())
     elseif command == "minimap" then
         addon.UI.MinimapCommand(args:lower())
     elseif command == "demo" then
-        if not addon.demo and addon.settings.barEnabled and InCombatLockdown() then
-            return addon.Print("Start demo out of combat while the buff bar is enabled.")
+        if not addon.demo and addon.settings.trackerEnabled and InCombatLockdown() then
+            return addon.Print("Start demo out of combat while the tracker is enabled.")
         end
         if addon.demo then
             addon.ExitDemo()
@@ -101,7 +99,6 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
                 #roster.members, #roster.paladins))
             addon.UpdateTransport()
             addon.UI.RefreshTracker()
-            addon.UI.RefreshBar()
         end
         addon.UI.Open()
     elseif command == "mode" then
@@ -132,6 +129,6 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
         addon.settings.debug = not addon.settings.debug
         addon.Print(addon.settings.debug and "Debug on." or "Debug off.")
     else
-        addon.Print(addon.version .. " loaded. Commands: bar, tracker, minimap, demo, roster, spells, sync, mode, refresh, assign, aura, override, free, debug")
+        addon.Print(addon.version .. " loaded. Commands: tracker, minimap, demo, roster, spells, sync, mode, refresh, assign, aura, override, free, debug")
     end
 end
