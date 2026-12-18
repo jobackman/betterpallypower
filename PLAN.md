@@ -62,7 +62,7 @@ restores the current live view, including roster changes made during the demo.
 
 ### Phase 2 — PallyPower interoperability (0.1.0)
 
-- [ ] Document wire formats, index mappings, empty values, name escaping,
+- [x] Document [wire formats](PROTOCOL.md), index mappings, empty values, name escaping,
       batching and request/reply routing. Add representative test fixtures.
 - [ ] Register `PLPWR` and start with a strictly passive listener. Decode
       snapshots and incremental updates into assignment state.

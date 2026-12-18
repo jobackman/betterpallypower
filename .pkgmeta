@@ -4,6 +4,7 @@ ignore:
   - .github
   - README.md
   - PLAN.md
+  - PROTOCOL.md
   - scripts
   - spec
   - tests

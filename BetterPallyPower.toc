@@ -7,4 +7,5 @@
 Spells.lua
 Roster.lua
 Demo.lua
+Communication/Protocol.lua
 Core.lua

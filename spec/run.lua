@@ -27,6 +27,7 @@ SlashCmdList = {}
 loadModule("Spells.lua")
 loadModule("Roster.lua")
 loadModule("Demo.lua")
+loadModule("Communication/Protocol.lua")
 loadModule("Core.lua")
 
 local units = { player = { name = "Lina Dawn", class = "PALADIN", guid = "P1" } }
@@ -138,5 +139,7 @@ test("demo is disposable and hides, but never replaces, live updates", function(
     assert(addon.View().assignments[demo.roster.player.id].aura == "DEVOTION")
     command("demo")
 end)
+
+assert(loadfile("spec/protocol.lua"))(addon, test)
 
 print(count .. " tests passed")
