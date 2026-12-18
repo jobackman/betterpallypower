@@ -12,7 +12,22 @@ Graphical controls are not implemented yet.
 | `/bpp spells` | List known blessings and auras from your live spellbook |
 | `/bpp sync` | Show active/receive-only mode, session counts and assignments |
 | `/bpp refresh` | Request fresh group state and advertise your own |
+| `/bpp assign warrior might` | Assign Might to warriors; use `all` for every class |
+| `/bpp aura devotion` | Assign Devotion Aura |
+| `/bpp override wisdom First Last` | Override the class blessing for a specific player |
+| `/bpp free on` or `off` | Allow or deny non-leaders editing your assignments (default off) |
 | `/bpp debug` | Toggle saved diagnostic logging |
+
+Assignments default to your own row. Append `@Full Name` to edit another
+paladin, e.g. `/bpp assign mage wisdom @First Last`. Use names from
+`/bpp roster`. This requires leadership, assistant status or that paladin's
+free assignment permission. Instance groups only honor self and free edits.
+Use `none` in place of a spell to clear it. Commands send immediately to the
+group, not just to your own client.
+
+Blessings: wisdom, might, kings, salvation, light, sanctuary, sacrifice.
+Auras: devotion, retribution, concentration, shadow, frost, fire, sanctity.
+These are protocol names; assignment doesn't check spell availability or cast.
 
 Demo mode is currently a chat preview and test data source, not a window.
 It never changes the real group. Toggle it off to see the latest live roster.
@@ -31,7 +46,10 @@ To test sending, disable the original addon on your client only and reload.
 The other paladin should keep theirs enabled. Check `/bpp sync` for active
 mode. Discovery runs on login and roster changes. `/bpp refresh` triggers
 it manually (five-second cooldown). Send counts reflect local API acceptance,
-not confirmation from another player.
+not confirmation from another player. Try `/bpp assign all kings`, then
+`/bpp aura concentration` and an individual override. Check the original
+PallyPower window on the other client after each command, then have the other
+player edit your row. Use a test party rather than an active raid.
 
 BetterPallyPower ignores
 your own messages, nonmembers and unrelated channels. Counts reflect eligible

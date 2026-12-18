@@ -74,7 +74,7 @@ restores the current live view, including roster changes made during the demo.
 - [x] Encode snapshots, bounded override batches and individual edits.
 - [x] Implement outgoing requests and replies. Throttle traffic, ignore
       self-echoes, avoid reply loops and resync after roster changes or reloads.
-- [ ] Send permission-checked assignment edits and advertise free assignment.
+- [x] Send permission-checked assignment edits and advertise free assignment.
 - [x] Prevent competing broadcasts if original PallyPower is also loaded.
 
 **Live party verification:** `/bpp debug` showed FREEASSIGN, CLEAR, PASSIGN and

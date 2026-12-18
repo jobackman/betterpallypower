@@ -57,7 +57,8 @@ end)
 
 SLASH_BETTERPALLYPOWER1 = "/bpp"
 SlashCmdList.BETTERPALLYPOWER = function(input)
-    local command = input:lower():match("^%s*(%S*)")
+    local command, args = input:match("^%s*(%S*)%s*(.-)%s*$")
+    command = command:lower()
     if command == "demo" then
         if addon.demo then
             addon.demo = nil
@@ -71,6 +72,9 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
             print("Use /bpp roster to inspect or /bpp demo to exit.")
         end
         addon.UpdateTransport()
+    elseif command == "assign" or command == "aura" or command == "override" or command == "free" then
+        local _, message = addon.EditCommand(command, args)
+        addon.Print(message)
     elseif command == "refresh" then
         local ok, reason = addon.Refresh()
         addon.Print(ok and "Sync queued." or reason)
@@ -85,6 +89,6 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
         addon.settings.debug = not addon.settings.debug
         addon.Print(addon.settings.debug and "Debug on." or "Debug off.")
     else
-        addon.Print(addon.version .. " loaded. Commands: demo, roster, spells, sync, refresh, debug")
+        addon.Print(addon.version .. " loaded. Commands: demo, roster, spells, sync, refresh, assign, aura, override, free, debug")
     end
 end

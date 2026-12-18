@@ -31,6 +31,7 @@ loadModule("Communication/Protocol.lua")
 loadModule("Communication/Encode.lua")
 loadModule("Communication/Observer.lua")
 loadModule("Communication/Transport.lua")
+loadModule("Communication/Edits.lua")
 loadModule("Core.lua")
 
 local timers = {}

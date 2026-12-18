@@ -55,14 +55,21 @@ local function rowFor(paladin)
     return rows[id]
 end
 
-local function apply(sender, packet, instance)
+local function isFree(paladin)
+    if paladin.isPlayer then return addon.settings.free end
+    local peer = peers[paladin.id]
+    return peer and peer.free
+end
+
+function addon.CanEdit(sender, paladin, instance)
+    if not paladin or paladin.class ~= "PALADIN" then return false end
+    return sender == paladin or (not instance and (sender.leader or sender.assistant))
+        or isFree(paladin)
+end
+
+function addon.ApplyPacket(sender, packet, instance)
     local op = packet.op
     local leader = not instance and (sender.leader or sender.assistant)
-    local function editable(paladin)
-        if not paladin or paladin.class ~= "PALADIN" then return false end
-        local peer = peers[paladin.id]
-        return sender == paladin or leader or (peer and peer.free)
-    end
 
     if op == "REQ" then
         addon.QueueReport(sender)
@@ -72,7 +79,7 @@ local function apply(sender, packet, instance)
     if op == "CLEAR" then
         local changed = false
         for id, row in pairs(addon.live.assignments) do
-            if leader or (peers[id] and peers[id].free) then
+            if leader or isFree(addon.live.roster.byID[id]) then
                 row.classes, row.overrides = {}, {}
                 if not packet.keepAura then row.aura = nil end
                 changed = true
@@ -84,7 +91,7 @@ local function apply(sender, packet, instance)
         -- Resolve and authorize the complete batch before changing any rows.
         for _, edit in ipairs(packet.edits) do
             edit.paladin, edit.player = member(edit.name), member(edit.target)
-            if not editable(edit.paladin) or not edit.player or edit.player.class ~= edit.class then
+            if not addon.CanEdit(sender, edit.paladin, instance) or not edit.player or edit.player.class ~= edit.class then
                 return false
             end
         end
@@ -96,7 +103,7 @@ local function apply(sender, packet, instance)
 
     local paladin = sender
     if packet.name then paladin = member(packet.name) end
-    if not editable(paladin) then return false end
+    if not addon.CanEdit(sender, paladin, instance) then return false end
     local row = rowFor(paladin)
     if op == "SELF" or op == "ASELF" or op == "FREEASSIGN" or op == "SYMCOUNT" then
         local peer = peers[sender.id] or {}
@@ -135,7 +142,17 @@ function addon.Observe(tag, message, channel, source)
     if not sender or sender.isPlayer then return end
 
     local packet = addon.Decode(message)
-    local accepted = packet and apply(sender, packet, instance)
+    local accepted = packet and addon.ApplyPacket(sender, packet, instance)
+    if accepted then
+        local player = addon.live.roster.player
+        if packet.op == "CLEAR" or (packet.name and member(packet.name) == player) then
+            addon.InvalidateReport()
+        elseif packet.edits then
+            for _, edit in ipairs(packet.edits) do
+                if edit.paladin == player then addon.InvalidateReport() end
+            end
+        end
+    end
     local result = accepted and "accepted" or "ignored"
     observed[result] = observed[result] + 1
     if addon.settings.debug then
@@ -152,6 +169,7 @@ function addon.PrintSync()
     local sent, failed = addon.SendStats()
     addon.Print(("PLPWR %s. Session: %d accepted, %d ignored, %d sent, %d failed."):format(
         mode, observed.accepted, observed.ignored, sent, failed))
+    if not block then addon.Print(addon.settings.free and "Free assignment on." or "Free assignment off.") end
     for _, paladin in ipairs(addon.live.roster.paladins) do
         local row = addon.live.assignments[paladin.id]
         if row then

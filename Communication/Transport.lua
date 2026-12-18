@@ -48,6 +48,12 @@ local function snapshot()
     return addon.EncodeSnapshot(addon.live, addon.settings.free, count or 0)
 end
 
+-- Rebuild a partial snapshot if an edit changes its remaining payloads.
+function addon.InvalidateReport()
+    local job = session and session.jobs[1]
+    if job and job.report then job.messages = nil end
+end
+
 local function pump(queue)
     if session ~= queue or addon.SendBlock() then return end
     local job = queue.jobs[1]
@@ -79,6 +85,11 @@ end
 function addon.QueueReport(requester)
     if addon.SendBlock() or not session then return end
     local roster = addon.live.roster
+    local leader = addon.Channel() ~= "INSTANCE_CHAT" and (roster.player.leader or roster.player.assistant)
+    if leader and (session.leaderAfter or 0) <= GetTime() then
+        session.leaderAfter = GetTime() + 3
+        enqueue({ messages = { "PPLEADER " .. roster.player.name } })
+    end
     if roster.player.class ~= "PALADIN" then return end
     local target
     if requester then
@@ -127,6 +138,8 @@ end
 -- Interactive edits need an immediate result. Do not retry stale edits or
 -- apply them locally if the client refused to send.
 function addon.TransmitEdit(message)
-    if GetTime() < nextSend then return false, "busy syncing, try again shortly" end
+    if GetTime() < nextSend or (session and session.jobs[1] and session.jobs[1].messages) then
+        return false, "busy syncing, try again shortly"
+    end
     return transmit(message)
 end
