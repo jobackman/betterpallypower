@@ -147,7 +147,7 @@ local function refresh(frame)
         #roster.members, #roster.members == 1 and "player" or "players",
         count, count == 1 and "paladin" or "paladins"))
     local mode = view.demo and "Demo raid" or addon.Partner() and "PallyPower"
-        or addon.SendBlock() and "Receive only" or "Group sync"
+        or addon.LocalOnly() and "Local only" or addon.SendBlock() and "Receive only" or "Group sync"
     frame.mode:SetText(mode)
     frame.preview:SetText(view.demo and "Exit Demo" or "Demo")
     frame.canRefresh = not view.demo and roster.kind ~= "solo" and

@@ -14,6 +14,13 @@ function addon.SendBlock()
     if not roster.player then return "waiting for roster" end
 end
 
+-- Solo edits never use the transport, even if prefix registration failed.
+function addon.LocalOnly()
+    local roster = addon.live.roster
+    return roster and roster.kind == "solo" and roster.player and not addon.demo
+        and not addon.settings.passive and not C_AddOns.IsAddOnLoaded("PallyPower")
+end
+
 function addon.StartObserver(frame)
     if not C_ChatInfo.IsAddonMessagePrefixRegistered(prefix) then
         C_ChatInfo.RegisterAddonMessagePrefix(prefix)
@@ -23,10 +30,12 @@ function addon.StartObserver(frame)
 end
 
 -- Don't carry permissions, overrides or assignments past a group departure.
-function addon.PruneObserver()
+function addon.PruneObserver(previousKind)
     local live = addon.live
     local members = live.roster.byID
-    if live.roster.kind == "solo" then
+    -- Preserve solo edits through roster rescans (including combat exit),
+    -- but never publish them in the first report after joining a group.
+    if (previousKind == "solo") ~= (live.roster.kind == "solo") then
         live.assignments, peers = {}, {}
         return
     end
@@ -180,7 +189,8 @@ function addon.PrintSync()
     if not observed.listening then return addon.Print("PLPWR registration failed.") end
     if addon.demo then return addon.Print("PLPWR paused during demo.") end
     local pp, block = addon.Partner(), addon.SendBlock()
-    local mode = pp and "coexistence (PallyPower sends)" or block and ("receive only: " .. block) or "active"
+    local mode = pp and "coexistence (PallyPower sends)" or addon.LocalOnly() and "local only"
+        or block and ("receive only: " .. block) or "active"
     local sent, failed = addon.SendStats()
     addon.Print(("PLPWR %s. BPP session: %d accepted, %d ignored, %d sent, %d failed."):format(
         mode, observed.accepted, observed.ignored, sent, failed))

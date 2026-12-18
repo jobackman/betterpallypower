@@ -23,6 +23,10 @@ The assignment window supports live blessing and aura edits.
 | `/bpp free on` or `off` | Allow or deny non-leaders editing your assignments (default off) |
 | `/bpp debug` | Toggle saved diagnostic logging |
 
+While solo in standalone mode, **Local only** lets you edit your own row
+and test buff reminders without sending anything. These temporary assignments
+are cleared on joining a group or reloading. Passive mode remains read-only.
+
 In standalone mode, on a quick reload (up to two minutes), BPP restores your own
 live assignments only if the character and group roster still match. Other
 players' assignments are learned again from incoming messages.

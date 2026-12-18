@@ -54,8 +54,9 @@ events:SetScript("OnEvent", function(self, event, name, ...)
     else
         if event == "UNIT_NAME_UPDATE" and name ~= "player"
             and not name:match("^raid%d+$") and not name:match("^party%d+$") then return end
+        local previousKind = addon.live.roster.kind
         addon.live.roster = addon.ScanRoster()
-        addon.PruneObserver()
+        addon.PruneObserver(previousKind)
         addon.UpdateTransport()
         addon.UI.Refresh()
         if addon.settings.debug then

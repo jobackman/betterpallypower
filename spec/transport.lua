@@ -97,9 +97,22 @@ test("leaving a group discards queued whispers and blocks solo traffic", functio
     frame:fire("GROUP_ROSTER_UPDATE")
     advance(6)
     assert(#sent == 0 and not addon.Refresh())
+    assert(addon.LocalOnly() and not addon.EditBlock(addon.live.roster.player))
+    assert(addon.Edit("P1", "PALADIN", "KINGS"))
+    assert(addon.Edit("P1", "AURA", "DEVOTION"))
+    assert(addon.Edit("P1", "OVERRIDE", "WISDOM", "P1"))
+    frame:fire("PLAYER_REGEN_ENABLED")
+    local row = addon.View().assignments.P1
+    assert(row.classes.PALADIN == "KINGS" and row.aura == "DEVOTION" and row.overrides.P1 == "WISDOM")
+    assert(addon.Edit("P1", "OVERRIDE", nil, "P1") and not row.overrides.P1)
+    addon.settings.passive = true
+    assert(not addon.LocalOnly() and not addon.Edit("P1", "PALADIN", "MIGHT"))
+    addon.settings.passive = false
+    assert(#sent == 0 and row.classes.PALADIN == "KINGS")
     GetNumSubgroupMembers = original
     units.party1.leader = false
     frame:fire("GROUP_ROSTER_UPDATE")
+    assert(not addon.LocalOnly() and not addon.live.assignments.P1)
     advance(6)
     sent = {}
     request()

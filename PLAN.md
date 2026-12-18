@@ -120,6 +120,8 @@ and clear labels so the manager fits alongside the native UI.
       not evidence of Blessing of Light. Consider separate Oath tracking later.
 - [x] Flag duplicate effective blessings, overlapping subgroup auras and
       uncovered class members. Leave intentionally empty cells neutral.
+- [x] Allow standalone solo edits without group traffic. Discard temporary
+      assignments when joining a group; keep passive mode read-only.
 - [x] Add refresh and permission-aware clears. Skip clearing already empty
       assignments and recheck permissions before sending edits.
 

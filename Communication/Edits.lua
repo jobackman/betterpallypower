@@ -40,6 +40,7 @@ function addon.EditBlock(paladin)
         if InCombatLockdown() then return "Cannot change PallyPower assignments in combat." end
         if pp:CanControl(paladin.name) then return end
     else
+        if addon.LocalOnly() and paladin == addon.live.roster.player then return end
         local block = addon.SendBlock()
         if block then return block end
         if addon.CanEdit(addon.live.roster.player, paladin, addon.Channel() == "INSTANCE_CHAT") then return end
@@ -73,6 +74,10 @@ function addon.Edit(paladinID, key, value, targetID)
     local message = addon.EncodeEdit(paladin, key, value)
     local packet = addon.Decode(message)
     if not packet then return false, "Cannot encode that assignment." end
+    if addon.LocalOnly() then
+        if not addon.ApplyPacket(player, packet, false) then return false, "Cannot apply local assignment." end
+        return true, "Updated local assignment for " .. paladin.name .. "."
+    end
     local ok, reason = addon.TransmitEdit(message)
     if not ok then return false, reason end
     -- Own echoes are ignored. Commit only after the client accepts the send.
