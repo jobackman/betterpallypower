@@ -30,8 +30,15 @@ loadModule("Demo.lua")
 loadModule("Communication/Protocol.lua")
 loadModule("Communication/Encode.lua")
 loadModule("Communication/Observer.lua")
+loadModule("Communication/Transport.lua")
 loadModule("Core.lua")
 
+local timers = {}
+C_Timer = { After = function(delay, callback)
+    timers[#timers + 1] = { at = GetTime() + delay, run = callback }
+end }
+function GetTime() return 100 end
+function IsInGroup() return false end
 local registered
 C_ChatInfo = {
     RegisterAddonMessagePrefix = function(tag) registered = tag end,
@@ -109,8 +116,6 @@ test("solo, party and raid scans preserve names and don't duplicate the player",
     assert(not addon.live.roster.byName["Lina Snow-Realm"])
 end)
 
-function GetTime() return 100 end
-
 test("demo covers nine classes, assignments, exceptions and buff states", function()
     local demo = addon.NewDemo(GetTime())
     local roster = demo.roster
@@ -152,5 +157,7 @@ assert(loadfile("spec/protocol.lua"))(addon, test)
 assert(loadfile("spec/encode.lua"))(addon, test)
 
 assert(loadfile("spec/observer.lua"))(addon, test, frame, units, secret)
+
+assert(loadfile("spec/transport.lua"))(addon, test, frame, units, timers)
 
 print(count .. " tests passed")

@@ -8,7 +8,7 @@ blessings and auras, and each paladin should see what needs attention.
 Local Forever simulation, GitHub Actions and BigWigs packaging are configured.
 Phase 1 implemented. Live spell discovery and demo roster display verified in
 Forever. Phase 2: passive reception verified with another PallyPower user in a
-party. Next: guard against competing broadcasts before adding outgoing sync.
+party. Automatic requests and reports tested locally; live delivery pending.
 
 Keep this document current as work lands. Check off verified tasks, update the
 current state, and record decisions that change the scope or assumptions below.
@@ -72,9 +72,10 @@ restores the current live view, including roster changes made during the demo.
       Cover self-edits, leader/assistant rights, free assignment and instance
       group differences. Treat leadership announcements as hints, not authority.
 - [x] Encode snapshots, bounded override batches and individual edits.
-- [ ] Implement outgoing requests, replies and edits. Throttle traffic, ignore
+- [x] Implement outgoing requests and replies. Throttle traffic, ignore
       self-echoes, avoid reply loops and resync after roster changes or reloads.
-- [ ] Prevent competing broadcasts if original PallyPower is also loaded.
+- [ ] Send permission-checked assignment edits and advertise free assignment.
+- [x] Prevent competing broadcasts if original PallyPower is also loaded.
 
 **Live party verification:** `/bpp debug` showed FREEASSIGN, CLEAR, PASSIGN and
 ASSIGN accepted from the party leader. `/bpp sync` reported 27 accepted, 0

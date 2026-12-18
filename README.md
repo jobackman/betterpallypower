@@ -1,8 +1,8 @@
 # Better PallyPower
 
 A WoW Forever addon for coordinating paladin blessings. The foundation
-tracks your group and spellbook and passively reads PallyPower assignments.
-Outgoing sync and graphical controls are not implemented yet.
+tracks your group and spellbook and synchronizes with PallyPower.
+Graphical controls are not implemented yet.
 
 | Command | Purpose |
 | --- | --- |
@@ -10,7 +10,8 @@ Outgoing sync and graphical controls are not implemented yet.
 | `/bpp demo` | Toggle a temporary 40-player raid with four paladins |
 | `/bpp roster` | List live or demo members, roles and leadership in chat |
 | `/bpp spells` | List known blessings and auras from your live spellbook |
-| `/bpp sync` | Show passive PLPWR session counts and observed assignments |
+| `/bpp sync` | Show active/receive-only mode, session counts and assignments |
+| `/bpp refresh` | Request fresh group state and advertise your own |
 | `/bpp debug` | Toggle saved diagnostic logging |
 
 Demo mode is currently a chat preview and test data source, not a window.
@@ -25,11 +26,18 @@ PallyPower user. Check `/bpp roster` and enable `/bpp debug`. Ask the other
 player to change one of their own assignments, then run `/bpp sync`. Toggle
 debug off again when done.
 
-BetterPallyPower never requests or broadcasts data at this stage. It ignores
+**With PallyPower loaded locally, BetterPallyPower stays receive-only.**
+To test sending, disable the original addon on your client only and reload.
+The other paladin should keep theirs enabled. Check `/bpp sync` for active
+mode. Discovery runs on login and roster changes. `/bpp refresh` triggers
+it manually (five-second cooldown). Send counts reflect local API acceptance,
+not confirmation from another player.
+
+BetterPallyPower ignores
 your own messages, nonmembers and unrelated channels. Counts reflect eligible
 packets processed since login, not the number of people running PallyPower.
 Whispers between other players are invisible. Missing rows don't imply missing
-assignments. Demo mode pauses observation and may miss updates.
+assignments. Demo mode pauses traffic and schedules a refresh on exit.
 
 See [protocol notes](PROTOCOL.md) for wire formats.
 

@@ -64,7 +64,10 @@ local function apply(sender, packet, instance)
         return sender == paladin or leader or (peer and peer.free)
     end
 
-    if op == "REQ" then return true end -- Observation only. Never reply.
+    if op == "REQ" then
+        addon.QueueReport(sender)
+        return true
+    end
     if op == "PPLEADER" then return leader and member(packet.name) == sender end
     if op == "CLEAR" then
         local changed = false
@@ -125,8 +128,8 @@ function addon.Observe(tag, message, channel, source)
     if addon.demo or issecretvalue(tag) or tag ~= prefix then return end
     if issecretvalue(channel) or issecretvalue(source) or issecretvalue(message) then return end
     local kind = addon.live.roster.kind
-    local instance = IsInGroup(LE_PARTY_CATEGORY_INSTANCE) and IsInInstance()
-    local groupChannel = instance and "INSTANCE_CHAT" or kind == "raid" and "RAID" or "PARTY"
+    local groupChannel = addon.Channel()
+    local instance = groupChannel == "INSTANCE_CHAT"
     if kind == "solo" or (channel ~= "WHISPER" and channel ~= groupChannel) then return end
     local sender = type(source) == "string" and member(source)
     if not sender or sender.isPlayer then return end
@@ -143,9 +146,12 @@ end
 
 function addon.PrintSync()
     if not observed.listening then return addon.Print("PLPWR registration failed.") end
-    if addon.demo then return addon.Print("Passive listener paused during demo.") end
-    addon.Print(("PLPWR receive only: %d accepted, %d ignored this session."):format(
-        observed.accepted, observed.ignored))
+    if addon.demo then return addon.Print("PLPWR paused during demo.") end
+    local block = addon.SendBlock()
+    local mode = block and ("receive only: " .. block) or "active"
+    local sent, failed = addon.SendStats()
+    addon.Print(("PLPWR %s. Session: %d accepted, %d ignored, %d sent, %d failed."):format(
+        mode, observed.accepted, observed.ignored, sent, failed))
     for _, paladin in ipairs(addon.live.roster.paladins) do
         local row = addon.live.assignments[paladin.id]
         if row then

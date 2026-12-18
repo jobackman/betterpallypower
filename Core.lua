@@ -25,6 +25,7 @@ events:SetScript("OnEvent", function(self, event, name, ...)
         end
         local db = BetterPallyPowerDB
         db.debug = db.debug == true
+        db.free = db.free == true
         addon.settings = db
     elseif event == "PLAYER_LOGIN" then
         self:RegisterEvent("SPELLS_CHANGED")
@@ -36,6 +37,7 @@ events:SetScript("OnEvent", function(self, event, name, ...)
         addon.live.roster = addon.ScanRoster()
         addon.StartObserver(self)
         addon.live.spells = addon.ScanSpells()
+        addon.UpdateTransport()
         if addon.settings.debug then addon.Print("Logged in: " .. addon.version) end
     elseif event == "CHAT_MSG_ADDON" then
         addon.Observe(name, ...)
@@ -46,6 +48,7 @@ events:SetScript("OnEvent", function(self, event, name, ...)
             and not name:match("^raid%d+$") and not name:match("^party%d+$") then return end
         addon.live.roster = addon.ScanRoster()
         addon.PruneObserver()
+        addon.UpdateTransport()
         if addon.settings.debug then
             addon.Print(event .. ": " .. #addon.live.roster.members .. " group members")
         end
@@ -67,6 +70,10 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
             print("Two tank overrides and a Kings conflict on mages.")
             print("Use /bpp roster to inspect or /bpp demo to exit.")
         end
+        addon.UpdateTransport()
+    elseif command == "refresh" then
+        local ok, reason = addon.Refresh()
+        addon.Print(ok and "Sync queued." or reason)
     elseif command == "sync" then
         addon.PrintSync()
     elseif command == "roster" then
@@ -78,6 +85,6 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
         addon.settings.debug = not addon.settings.debug
         addon.Print(addon.settings.debug and "Debug on." or "Debug off.")
     else
-        addon.Print(addon.version .. " loaded. Commands: demo, roster, spells, sync, debug")
+        addon.Print(addon.version .. " loaded. Commands: demo, roster, spells, sync, refresh, debug")
     end
 end
