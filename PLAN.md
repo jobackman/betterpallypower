@@ -5,11 +5,12 @@ group to switch. A raid leader using either addon should be able to assign
 blessings and auras, and each paladin should see what needs attention.
 
 **Current state:** `/bpp` opens the read-only Phase 3 assignment matrix.
-Next: review in game and add interactive spell selection.
+Live party layout reviewed. Next: interactive spell selection.
 Local Forever simulation, GitHub Actions and BigWigs packaging are configured.
 Phase 1 implemented. Live spell discovery and demo roster display verified in
 Forever. Phase 2: passive reception verified with another PallyPower user in a
-party. Automatic requests and reports tested locally; live delivery pending.
+party. Standalone group requests and incoming whispers observed live;
+confirmation of outgoing edits on the other client is pending.
 
 Keep this document current as work lands. Check off verified tasks, update the
 current state, and record decisions that change the scope or assumptions below.
@@ -85,7 +86,9 @@ restores the current live view, including roster changes made during the demo.
 **Live party verification:** `/bpp debug` showed FREEASSIGN, CLEAR, PASSIGN and
 ASSIGN accepted from the party leader. `/bpp sync` reported 27 accepted, 0
 ignored and displayed both paladins' class assignments and auras. Neither row
-had an individual override, so NASSIGN still needs a live check.
+had an individual override, so NASSIGN still needs a live check. A later
+standalone session showed PARTY REQ, incoming WHISPER SELF, ASELF and
+FREEASSIGN, and a local PARTY MASSIGN send.
 
 **Coexistence verification:** The local simulator with the installed Forever
 port accepted BPP edits for a class row, aura and override. Check the original
@@ -110,6 +113,10 @@ and clear labels so the manager fits alongside the native UI.
       manage individual overrides. Apply authorized edits without a Save step.
 - [ ] Flag duplicate blessings, overlapping auras and unassigned cells.
       Add refresh and permission-aware clear actions.
+
+**Live layout:** The three-player party showed both paladin rows, the player's
+highlight, leadership and correct class counts. Give Refresh a visible cooldown
+rather than accepting clicks that only produce a chat warning.
 
 **Verify:** Review a full demo raid while solo. In a mixed group, confirm that
 edits appear on both clients and incoming changes update the open window.
