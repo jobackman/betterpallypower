@@ -1,6 +1,6 @@
 -- Run from the repository root with Lua 5.1. No simulator or client needed.
 local noop = function() end
-local addon = { UI = { InitMinimap = noop, Refresh = noop, Open = noop, RefreshTracker = noop } }
+local addon = { UI = { InitMinimap = noop, InitTracker = noop, Refresh = noop, Open = noop, RefreshTracker = noop } }
 local count = 0
 
 local function test(name, run)

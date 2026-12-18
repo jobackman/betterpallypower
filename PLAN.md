@@ -136,10 +136,11 @@ edits appear on both clients and incoming changes update the open window.
       including overrides and the local paladin's assigned aura.
 - [x] Cache last readable expiration times. Distinguish unknown from missing
       and refresh when data becomes readable; last-seen timers aren't coverage.
-- [x] Build a movable tracker showing only present classes, assigned blessing,
-      coverage and time remaining. Expand rows to see individual players.
-      Use spell icons and buff-style timers, with clear status labels.
-- [x] Distinguish expiring, missing, offline, dead and out-of-range players.
+- [x] Show only missing and expiring assignments in a movable, click-through
+      pre-pull overlay. Group by class and spell, cap visible reminders at
+      four, and put affected players in tooltips.
+- [x] Hide reminders when there's nothing actionable or combat starts. Keep
+      offline, dead, out-of-range and unreadable targets out of reminders.
 
 **Verify:** Test transitions into and out of combat in a dungeon or raid.
 Restricted values must not produce Lua errors or false missing-buff warnings.

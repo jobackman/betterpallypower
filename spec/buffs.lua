@@ -101,6 +101,34 @@ test("tracker distinguishes offline, dead and confirmed out-of-range units", fun
     end)
 end)
 
+test("reminders prioritize missing assignments, group overrides, and omit non-actionable targets", function()
+    local function target(name, spell, status, expiry)
+        return { name = name, spell = spell, buff = { status = status, expiresAt = expiry } }
+    end
+    local snapshot = {
+        aura = "DEVOTION", auraBuff = { status = "missing" },
+        classes = {
+            { class = "WARRIOR", targets = {
+                target("A", "MIGHT", "unknown"), target("B", "MIGHT", "missing"),
+                target("C", "MIGHT", "expiring", 110), target("D", "KINGS", "expiring", 130),
+                target("E", "KINGS", "dead"), target("F", "KINGS", "offline"),
+            } },
+            { class = "ROGUE", targets = {
+                target("G", "KINGS", "outOfRange"), target("H", "MIGHT", "active"),
+                target("I", "KINGS", "expiring", 120), target("J", "KINGS", "expiring", 119),
+                target("K", nil, "unassigned"),
+            } },
+        },
+    }
+    local reminders = addon.BuffReminders(snapshot)
+    assert(#reminders == 4 and reminders[1].spell == "DEVOTION")
+    assert(#reminders[2].missing == 1 and reminders[2].missing[1].name == "B")
+    assert(#reminders[2].expiring == 1 and reminders[2].expiring[1].name == "C")
+    assert(reminders[3].class == "ROGUE" and reminders[3].nextExpiry == 119)
+    assert(reminders[4].class == "WARRIOR" and reminders[4].spell == "KINGS")
+    assert(#addon.BuffReminders({ classes = {} }) == 0)
+end)
+
 test("demo observations never read live aura APIs or replace the live cache", function()
     fixture(function(_, _, _, _, restrict)
         restrict(true)

@@ -1,253 +1,263 @@
 local _, addon = ...
 local UI = addon.UI
-local panel
-local width, rowHeight, maxRows = 388, 38, 12
-local buffX, coverageX = 184, 209
-local colors = {
-    active = "8fe078", expiring = "ffd100", missing = "ff765e", unknown = "c1b4e2",
-    offline = "aaaaaa", dead = "aaaaaa", outOfRange = "aaaaaa", unassigned = "aaaaaa",
-}
-local labels = {
-    active = "Active", expiring = "Expiring", missing = "Missing", unknown = "Unknown",
-    offline = "Offline", dead = "Dead", outOfRange = "Out of range", unassigned = "Unassigned",
-}
-local statuses = { "active", "expiring", "missing", "unknown", "offline", "dead", "outOfRange", "unassigned" }
-
-local function color(text, status)
-    return "|cff" .. colors[status] .. text .. "|r"
-end
+local panel, driver
+local enabled, moving, suspended, wasDemo
+local width, rowHeight, limit = 214, 26, 4
 
 local function timeLeft(expiry, now)
     local seconds = math.max(0, math.ceil(expiry - now))
     return ("%d:%02d"):format(math.floor(seconds / 60), seconds % 60)
 end
 
-local function describe(buff, now)
-    local text = color(labels[buff.status], buff.status)
-    if buff.expiresAt and buff.expiresAt > 0 then
-        return text .. "  " .. timeLeft(buff.expiresAt, now)
-    elseif buff.lastExpiresAt then
-        local last = buff.lastExpiresAt > now and ("last seen ~" .. timeLeft(buff.lastExpiresAt, now))
-            or "last seen timer elapsed"
-        return text .. "  " .. last
+local function position(frame)
+    local db = addon.settings
+    frame:ClearAllPoints()
+    if type(db.trackerX) == "number" and type(db.trackerY) == "number" then
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT",
+            db.trackerX * UIParent:GetWidth(), db.trackerY * UIParent:GetHeight())
+    else
+        frame:SetPoint("TOPLEFT", UIParent, "LEFT", 32, 45)
     end
-    return text
 end
 
-local function label(parent, font, point, x, y, limit)
-    local text = UI.Label(parent, font, point, x, y)
-    if limit then
-        text:SetWidth(limit)
-        text:SetJustifyH("LEFT")
-        text:SetWordWrap(false)
+local function stopDrag()
+    if not panel.dragging then return end
+    panel.dragging = nil
+    panel:StopMovingOrSizing()
+    local x, y = panel:GetLeft(), panel:GetTop()
+    if x and y then
+        addon.settings.trackerX = x / UIParent:GetWidth()
+        addon.settings.trackerY = y / UIParent:GetHeight()
+        position(panel)
     end
-    return text
 end
 
-local function buffIcon(parent, x, y)
-    local cell = UI.Icon(parent, x, y, 23)
-    cell.timer = UI.Label(cell, "NumberFontNormal", "BOTTOM", 0, -11)
-    cell.mark = UI.Label(cell, "GameFontNormal", "TOPRIGHT", 6, 3, "*")
-    cell.empty = UI.Label(cell, "GameFontDisable", "CENTER", 0, 0, "-")
-    return cell
+local function place(row, index)
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -(index - 1) * rowHeight)
 end
 
-local function drawBuff(cell, spell, expiry, now, muted, expiring, override)
-    local texture, name = UI.Spell(spell)
-    local timed = texture and expiry and expiry > 0
-    cell.icon:SetTexture(texture)
-    cell.icon:SetDesaturated(not not muted)
-    cell.edge:SetShown(texture ~= nil)
-    cell.empty:SetShown(texture == nil)
-    cell.mark:SetShown(not not override)
-    cell.timer:SetText(timed and timeLeft(expiry, now) or "")
-    cell.timer:SetTextColor(1, expiring and 0.62 or 0.82, 0)
-    return name
-end
-
-local function makeRow(frame, index)
-    local row = CreateFrame("Button", nil, frame.Inset)
-    row:SetPoint("TOPLEFT", 5, -31 - (index - 1) * rowHeight)
-    row:SetSize(width - 20, rowHeight)
-    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-    row.tint = UI.Fill(row, 0.8, 0.77, 0.72, 0.06)
+local function rowFrame()
+    local row = CreateFrame("Frame", nil, panel)
+    row:SetSize(width, rowHeight)
+    UI.Fill(row, 0, 0, 0, 0.26)
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(20, 20)
-    row.icon:SetPoint("LEFT", 7, 0)
-    row.name = label(row, "GameFontNormal", "LEFT", 34, 0, 111)
-    row.expand = row:CreateTexture(nil, "ARTWORK")
-    row.expand:SetSize(14, 14)
-    row.expand:SetPoint("LEFT", 145, 0)
-    row.buff = buffIcon(row, buffX, -2)
-    row.buff:EnableMouse(false) -- the entire class row is one expand target
-    row.coverage = label(row, "GameFontHighlightSmall", "LEFT", coverageX, 0, 150)
-    row.summary = label(row, "GameFontHighlightSmall", "LEFT", coverageX, -8, 150)
+    row.icon:SetPoint("LEFT", 4, 0)
+    row.icon:SetTexCoord(0.055, 0.945, 0.055, 0.945)
+    row.label = UI.Label(row, "GameFontHighlight", "LEFT", 30, 0)
+    row.label:SetWidth(92)
+    row.label:SetWordWrap(false)
+    row.label:SetJustifyH("LEFT")
+    row.status = UI.Label(row, "GameFontHighlightSmall", "RIGHT", -5, 0)
+    for _, label in ipairs({ row.label, row.status }) do
+        label:SetShadowColor(0, 0, 0, 1)
+        label:SetShadowOffset(1, -1)
+    end
     UI.Hover(row)
+    row:SetMouseClickEnabled(false)
     return row
 end
 
-local render
-
-local function classRow(row, frame, group)
-    local className = LOCALIZED_CLASS_NAMES_MALE[group.class]
-    local counts = group.counts
-    local hasOverrides
-    for _, target in ipairs(group.targets) do
-        if target.override then hasOverrides = true break end
-    end
-    local spell = drawBuff(row.buff, group.spell, group.nextExpiry, frame.now,
-        group.active == 0, counts.expiring ~= nil, hasOverrides)
-    if not group.spell and hasOverrides then spell = "Player overrides" end
-    row.tint:Show()
-    row.icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
-    row.icon:SetTexCoord(unpack(CLASS_ICON_TCOORDS[group.class]))
-    row.expand:SetTexture(frame.expanded == group.class and "Interface\\Buttons\\UI-MinusButton-Up"
-        or "Interface\\Buttons\\UI-PlusButton-Up")
-    row.expand:Show()
-    row.name:SetPoint("LEFT", 34, 0)
-    row.name:SetText(className)
-    local coverage = group.assigned > 0 and ("%d/%d active"):format(group.active, group.assigned) or "No assignment"
-    local status = counts.missing and "missing" or counts.unknown and "unknown" or counts.expiring and "expiring"
-    row.coverage:SetText(status and color(coverage, status) or coverage)
-    local notes = {}
-    local function note(count, text)
-        if count and count > 0 and #notes < 2 then notes[#notes + 1] = count .. " " .. text end
-    end
-    note(counts.missing, "missing")
-    note(counts.expiring, "expiring")
-    note(counts.unknown, "unknown")
-    note((counts.offline or 0) + (counts.dead or 0) + (counts.outOfRange or 0), "unavailable")
-    row.coverage:SetPoint("LEFT", coverageX, #notes > 0 and 6 or 0)
-    row.summary:SetText(table.concat(notes, "  •  "))
-    local detail = {}
-    for _, key in ipairs(statuses) do
-        if counts[key] then detail[#detail + 1] = ("%s: %d"):format(labels[key], counts[key]) end
-    end
-    if group.nextExpiry then
-        detail[#detail + 1] = "\nNext class expiry: " .. timeLeft(group.nextExpiry, frame.now)
-    end
-    if hasOverrides then detail[#detail + 1] = "* Includes player overrides." end
-    row.tip = className .. " - " .. spell
-    row.detail = table.concat(detail, "\n") .. "\n\nClick to show or hide players."
-    row:SetScript("OnClick", function()
-        if frame.expanded == group.class then frame.expanded = nil else frame.expanded = group.class end
-        render(frame)
-    end)
+local function title(task)
+    return task.class and LOCALIZED_CLASS_NAMES_MALE[task.class] or "Your aura"
 end
 
-local function playerRow(row, frame, target)
-    local buff = target.buff
-    local active = buff.status == "active" or buff.status == "expiring"
-    local spell = drawBuff(row.buff, target.spell, buff.expiresAt, frame.now,
-        not active, buff.status == "expiring", target.override)
-    row.tint:Hide()
-    row.icon:SetTexture(nil)
-    row.expand:Hide()
-    row.name:SetPoint("LEFT", 44, 0)
-    row.name:SetText("|cffffffff" .. target.name .. "|r")
-    row.coverage:SetPoint("LEFT", coverageX, 0)
-    row.coverage:SetText(color(labels[buff.status], buff.status))
-    row.summary:SetText("")
-    row.tip = target.name
-    row.detail = spell .. (target.override and " (override)" or "") .. "\n" .. describe(buff, frame.now)
-    row:SetScript("OnClick", nil)
-end
-
-render = function(frame)
-    local snapshot, entries = frame.snapshot, {}
-    local expanded
-    for _, group in ipairs(snapshot.classes) do
-        entries[#entries + 1] = { group = group }
-        if frame.expanded == group.class then
-            expanded = true
-            for _, target in ipairs(group.targets) do entries[#entries + 1] = { target = target } end
+local function taskDetails(task, now)
+    local entries = {}
+    local function add(label, targets)
+        for _, target in ipairs(targets) do
+            local timer = target.buff.expiresAt and (" (" .. timeLeft(target.buff.expiresAt, now) .. ")") or ""
+            entries[#entries + 1] = label .. ": " .. target.name .. timer
         end
     end
-    if not expanded then frame.expanded = nil end
-    local visible = math.min(maxRows, #entries)
-    frame.offset = math.max(0, math.min(frame.offset, #entries - visible))
-    frame:SetHeight(130 + math.max(visible, 1) * rowHeight)
-    for i = 1, visible do
-        local entry = entries[frame.offset + i]
-        local row = frame.rows[i] or makeRow(frame, i)
-        frame.rows[i] = row
-        if entry.group then classRow(row, frame, entry.group) else playerRow(row, frame, entry.target) end
-        row:Show()
-    end
-    for i = visible + 1, #frame.rows do frame.rows[i]:Hide() end
-
-    local aura = snapshot.auraBuff
-    local active = aura and (aura.status == "active" or aura.status == "expiring")
-    frame.auraIcon.tip = drawBuff(frame.auraIcon, snapshot.aura, aura and aura.expiresAt, frame.now,
-        not active, aura and aura.status == "expiring")
-    frame.auraIcon.detail = aura and describe(aura, frame.now) or "No aura assigned."
-    frame.auraIcon:SetShown(not not snapshot.isPaladin)
-    frame.aura:SetText(snapshot.isPaladin and "Your aura" or "Your assignments")
-    frame.auraState:SetText(aura and color(labels[aura.status], aura.status)
-        or snapshot.isPaladin and "Unassigned" or "")
-    frame.empty:SetShown(visible == 0)
-    frame.footer:SetText(#entries > maxRows and ("Scroll: %d–%d of %d"):format(
-        frame.offset + 1, frame.offset + visible, #entries) or "Click a class to see individual buffs.")
+    add("Missing", task.missing)
+    add("Expiring", task.expiring)
+    return table.concat(entries, "\n")
 end
 
-local function refresh(frame)
+local function drawTask(row, task, now)
+    local texture, spell = UI.Spell(task.spell)
+    local label = title(task)
+    row.icon:SetTexture(texture)
+    row.label:SetText(label)
+    local missing, expiring = #task.missing, #task.expiring
+    if not task.class then
+        row.status:SetText("|cffff8b73Switch aura|r")
+    elseif missing > 0 then
+        row.status:SetText(("|cffff8b73%d missing|r"):format(missing))
+    else
+        row.status:SetText(("|cffffd100%d due · %s|r"):format(expiring, timeLeft(task.nextExpiry, now)))
+    end
+    row.tip = label .. " — " .. spell
+    row.detail = taskDetails(task, now)
+end
+
+local function updateTooltip(row)
+    if GameTooltip:IsOwned(row) then row:GetScript("OnEnter")(row) end
+end
+
+local function conceal(frame)
+    if GameTooltip:IsOwned(frame) then GameTooltip:Hide() end
+    frame:Hide()
+end
+
+local function render(tasks, now)
+    local visible = math.min(#tasks, limit)
+    local overflow = #tasks > visible
+    local offset = moving and 1 or 0
+    panel.handle:SetShown(not not moving)
+    panel:SetHeight(math.max(1, visible + (overflow and 1 or 0) + offset) * rowHeight)
+    for i = 1, visible do
+        local row = panel.rows[i] or rowFrame()
+        panel.rows[i] = row
+        place(row, i + offset)
+        drawTask(row, tasks[i], now)
+        row:Show()
+        updateTooltip(row)
+    end
+    for i = visible + 1, #panel.rows do conceal(panel.rows[i]) end
+
+    local more = panel.more
+    if overflow then
+        place(more, visible + offset + 1)
+        local details = {}
+        for i = visible + 1, #tasks do
+            local task = tasks[i]
+            local _, spell = UI.Spell(task.spell)
+            details[#details + 1] = title(task) .. " — " .. spell .. "\n" .. taskDetails(task, now)
+        end
+        more.tip = ("%d more reminders"):format(#tasks - visible)
+        more.detail = table.concat(details, "\n\n")
+        more.label:SetText("+" .. more.tip)
+        more:Show()
+        updateTooltip(more)
+    else
+        conceal(more)
+    end
+    panel:SetShown(visible > 0 or moving == true)
+end
+
+local function refresh()
+    if not enabled or suspended then return end
     local view = addon.View()
-    if frame.demo ~= view.demo then frame.expanded, frame.offset = nil, 0 end
-    frame.demo = view.demo
-    frame.mode:SetText(view.demo and "Demo raid" or "Live group")
-    frame.now = GetTime()
-    frame.snapshot, frame.cache = addon.TrackBuffs(view, frame.now, frame.cache)
-    render(frame)
+    wasDemo = view.demo
+    local now = GetTime()
+    local snapshot
+    snapshot, panel.cache = addon.TrackBuffs(view, now, panel.cache)
+    render(addon.BuffReminders(snapshot), now)
+end
+
+local function hidePanel()
+    for _, row in ipairs(panel.rows) do conceal(row) end
+    conceal(panel.more)
+    panel:Hide()
 end
 
 local function create()
-    local frame = UI.Window("BetterPallyPowerTracker", "Better PallyPower — Buffs", width, 240)
-    local backing = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
-    backing:SetPoint("TOPLEFT", 5, -4)
-    backing:SetPoint("BOTTOMRIGHT", -5, 4)
-    backing:SetColorTexture(0.055, 0.05, 0.045, 1)
-    frame:SetToplevel(true)
-    frame.rows, frame.cache, frame.offset = {}, {}, 0
-    frame.auraIcon = buffIcon(frame, 79, -30)
-    frame.aura = label(frame, "GameFontNormal", "TOPLEFT", 98, -31)
-    frame.auraState = label(frame, "GameFontHighlightSmall", "TOPLEFT", 98, -47)
-    frame.mode = label(frame, "GameFontNormal", "TOPRIGHT", -20, -34)
-    label(frame.Inset, "GameFontNormalSmall", "TOPLEFT", 39, -11):SetText("Class / Player")
-    label(frame.Inset, "GameFontNormalSmall", "TOP", 0, -11):SetText("Buff")
-    label(frame.Inset, "GameFontNormalSmall", "TOPLEFT", coverageX + 5, -11):SetText("Coverage")
-    frame.empty = UI.Label(frame.Inset, "GameFontHighlight", "TOP", 0, -40, "Only paladins have personal buff assignments.")
-    frame.footer = label(frame, "GameFontHighlightSmall", "BOTTOMLEFT", 17, 12)
-    frame:EnableMouseWheel(true)
-    frame:SetScript("OnMouseWheel", function(self, delta)
-        self.offset = self.offset - delta
-        render(self)
+    panel = CreateFrame("Frame", "BetterPallyPowerTracker", UIParent)
+    panel:SetSize(width, rowHeight)
+    panel:SetFrameStrata("MEDIUM")
+    panel:SetClampedToScreen(true)
+    panel:SetMovable(true)
+    panel:Hide()
+    panel.rows, panel.cache = {}, {}
+    position(panel)
+    panel.more = rowFrame()
+    panel.more.label:SetPoint("LEFT", 6, 0)
+    panel.more.label:SetWidth(width - 12)
+    panel.more:Hide()
+
+    local handle = CreateFrame("Button", nil, panel)
+    panel.handle = handle
+    handle:SetPoint("TOPLEFT")
+    handle:SetSize(width, rowHeight)
+    UI.Fill(handle, 0, 0, 0, 0.55)
+    UI.Label(handle, "GameFontNormalSmall", "CENTER", 0, 0, "Drag to move  •  Right-click to lock")
+    handle:RegisterForDrag("LeftButton")
+    handle:RegisterForClicks("RightButtonUp")
+    handle:SetScript("OnDragStart", function()
+        panel.dragging = true
+        panel:StartMoving()
     end)
-    frame:HookScript("OnHide", function() GameTooltip:Hide() end)
-    -- Avoid a permanent roster-wide aura scan when the tracker is hidden.
-    frame:SetScript("OnUpdate", function(self, dt)
-        self.elapsed = (self.elapsed or 0) + dt
-        if self.elapsed >= 1 then
-            self.elapsed = 0
-            refresh(self)
+    handle:SetScript("OnDragStop", stopDrag)
+    handle:SetScript("OnClick", function()
+        stopDrag()
+        moving = false
+        refresh()
+    end)
+
+    driver = CreateFrame("Frame")
+    driver:SetScript("OnEvent", function(_, event)
+        suspended = event == "PLAYER_REGEN_DISABLED"
+        if suspended then
+            stopDrag()
+            moving = false
+            hidePanel()
+        else
+            refresh()
         end
     end)
-    return frame
+    driver:SetScript("OnUpdate", function(self, dt)
+        if suspended then return end
+        self.elapsed = self.elapsed + dt
+        if self.elapsed >= 1 then
+            self.elapsed = 0
+            refresh()
+        end
+    end)
+end
+
+local function setEnabled(on)
+    if on == enabled then return end
+    enabled = on
+    addon.settings.trackerEnabled = on
+    if on then
+        if not panel then create() end
+        suspended = InCombatLockdown() == true
+        driver.elapsed = 0
+        driver:RegisterEvent("PLAYER_REGEN_DISABLED")
+        driver:RegisterEvent("PLAYER_REGEN_ENABLED")
+        driver:Show()
+        refresh()
+    elseif panel then
+        stopDrag()
+        moving = false
+        driver:UnregisterAllEvents()
+        driver:Hide()
+        panel.cache = {}
+        hidePanel()
+    end
+end
+
+function UI.InitTracker()
+    if addon.settings.trackerEnabled == true then setEnabled(true) end
 end
 
 function UI.ToggleTracker()
-    panel = panel or create()
-    if panel:IsShown() then
-        panel:Hide()
+    UI.TrackerCommand("")
+end
+
+function UI.TrackerCommand(arg)
+    if arg == "move" then
+        if InCombatLockdown() or suspended and enabled then return addon.Print("Move the tracker out of combat.") end
+        moving = true
+        if enabled then refresh() else setEnabled(true) end
+    elseif arg == "reset" then
+        addon.settings.trackerX, addon.settings.trackerY = nil, nil
+        if panel then position(panel) end
+    elseif arg == "" or arg == "on" or arg == "off" then
+        local on = arg == "on" or (arg == "" and not enabled)
+        setEnabled(on)
+        addon.Print(on and "Buff reminders on. Use /bpp tracker move to reposition."
+            or "Buff reminders off.")
     else
-        panel.elapsed = 0
-        refresh(panel)
-        panel:Show()
-        panel:Raise()
+        addon.Print("Usage: /bpp tracker on|off|move|reset")
     end
 end
 
 function UI.RefreshTracker()
-    -- Demo edits and mode changes are immediate. Live updates are picked up
-    -- on the next tick rather than scanning the raid for every sync packet.
-    if panel and panel:IsShown() and (addon.demo or panel.demo) then refresh(panel) end
+    -- Update demo edits immediately. Live sync bursts can wait for the next
+    -- tick, which runs even when a clear overlay has hidden itself.
+    if enabled and not suspended and (addon.demo or wasDemo) then refresh() end
 end

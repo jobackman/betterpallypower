@@ -44,6 +44,7 @@ events:SetScript("OnEvent", function(self, event, name, ...)
         addon.UpdateTransport()
         if addon.settings.debug then addon.Print("Logged in: " .. addon.version) end
         addon.UI.InitMinimap()
+        addon.UI.InitTracker()
     elseif event == "PLAYER_LOGOUT" then
         addon.SaveForReload()
     elseif event == "CHAT_MSG_ADDON" then
@@ -78,7 +79,7 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
     if command == "" then
         addon.UI.Toggle()
     elseif command == "tracker" then
-        addon.UI.ToggleTracker()
+        addon.UI.TrackerCommand(args:lower())
     elseif command == "minimap" then
         addon.UI.MinimapCommand(args:lower())
     elseif command == "demo" then

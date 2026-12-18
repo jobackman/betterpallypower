@@ -8,7 +8,7 @@ The assignment window supports live blessing and aura edits.
 | --- | --- |
 | `/bpp` | Toggle the assignment manager |
 | `/bpp minimap on`, `off` or `reset` | Show, hide or reset the minimap button |
-| `/bpp tracker` | Toggle your buff tracker |
+| `/bpp tracker on`, `off`, `move` or `reset` | Toggle, move or reset the buff reminder overlay |
 | `/bpp help` | Show the version and commands |
 | `/bpp demo` | Toggle a temporary 40-player raid with four paladins |
 | `/bpp roster` | List live or demo members, roles and leadership in chat |
@@ -71,26 +71,23 @@ override for the selected player.
 Use `/bpp demo` to preview a simulated raid. Exit Demo restores the current
 live roster. Closing the window also leaves demo mode so sync isn't left paused.
 
-### Buff tracker
+### Pre-pull buff reminders
 
-Open it with `/bpp tracker` or the minimap right-click menu. The tracker shows
-your assigned blessings for classes in the group and whether your assigned
-aura is active. Click a class to see who needs a rebuff before a pull. Coverage counts
-matching normal or Greater Blessings from any caster. The timer under the
-class buff icon is the next confirmed expiry in that class, including
-overrides; an expanded player's icon shows their own timer. Hover for the
-spell name and details. Buffs with two minutes or less remaining are
-marked **Expiring**.
+Enable the overlay with `/bpp tracker on` or the minimap right-click menu.
+It shows your missing aura and groups missing or expiring blessings by class
+and spell, including individual overrides. Buffs are due when they have two
+minutes or less remaining. Up to four reminders appear at once; hover a row
+or the overflow line for the spell and affected players.
 
-When the client restricts aura data, the tracker shows **Unknown** rather
-than **Missing**. A last-seen timer is only an estimate: it appears in the tooltip and does
-not count as active coverage. Offline, dead, and players outside the client's group
-range check have separate statuses. The tracker is read-only and scans only
-while open.
+The overlay is click-through outside move mode, hides when there's no
+actionable reminder, and pauses in combat. Unreadable buffs and offline,
+dead, or out-of-range players are not treated as missing. An empty overlay
+therefore isn't a guarantee of full coverage.
 
-Try `/bpp demo` followed by `/bpp tracker`. For a live solo check, assign
-yourself a blessing and aura, then manually apply or cancel them while the
-tracker is open. Verify combat transitions separately in a group.
+Use `/bpp tracker move`, drag the handle, then right-click it to lock. Position
+and enabled state are saved. Try `/bpp demo` followed by `/bpp tracker on` to
+preview it, or assign yourself a blessing and aura while solo and apply or
+cancel them manually to see the reminders appear and disappear.
 
 See the [development plan](PLAN.md) for milestones and compatibility notes.
 
