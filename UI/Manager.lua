@@ -100,6 +100,13 @@ local function drawRow(row, player, assignment, index, roster)
     end
 end
 
+local function updateCooldown(frame)
+    local button = frame.refresh
+    local remaining = frame.canRefresh and addon.RefreshRemaining() or 0
+    button:SetEnabled(frame.canRefresh and remaining == 0)
+    button:SetText(remaining > 0 and ("Refresh (%d)"):format(remaining) or "Refresh")
+end
+
 local function refresh(frame)
     local view = addon.View()
     local roster = view.roster
@@ -115,8 +122,9 @@ local function refresh(frame)
         or addon.SendBlock() and "Receive only" or "Group sync"
     frame.mode:SetText(mode)
     frame.preview:SetText(view.demo and "Exit Demo" or "Demo")
-    frame.refresh:SetEnabled(not view.demo and roster.kind ~= "solo" and
-        (addon.Partner() ~= nil or not addon.SendBlock()))
+    frame.canRefresh = not view.demo and roster.kind ~= "solo" and
+        (addon.Partner() ~= nil or not addon.SendBlock())
+    updateCooldown(frame)
 
     local counts, overrides = {}, 0
     for _, member in ipairs(roster.members) do
@@ -196,7 +204,7 @@ local function create()
         elapsed = elapsed + dt
         if elapsed >= 0.5 then
             elapsed = 0
-            if addon.Partner() then refresh(self) end
+            if addon.Partner() then refresh(self) else updateCooldown(self) end
         end
     end)
     return frame

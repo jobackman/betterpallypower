@@ -133,6 +133,10 @@ function addon.QueueReport(requester)
     enqueue({ report = true, target = target })
 end
 
+function addon.RefreshRemaining()
+    return math.max(0, math.ceil(nextRequest - GetTime()))
+end
+
 function addon.Refresh(manual)
     local pp = manual and addon.Partner()
     if pp then

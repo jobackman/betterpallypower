@@ -31,6 +31,15 @@ test("demo displays four paladins and clears stale cells when returning live", f
     frame:Hide()
 end)
 
+test("refresh shows the shared request cooldown", function()
+    command("")
+    local button = BetterPallyPowerFrame.refresh
+    command("refresh")
+    assert(not button:IsEnabled())
+    assert(button:GetText():find("Refresh %(%d%)"))
+    BetterPallyPowerFrame:Hide()
+end)
+
 test("closing the preview resumes live mode", function()
     command("demo")
     BetterPallyPowerFrame:Hide()

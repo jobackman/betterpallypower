@@ -118,8 +118,8 @@ and clear labels so the manager fits alongside the native UI.
       Add refresh and permission-aware clear actions.
 
 **Live layout:** The three-player party showed both paladin rows, the player's
-highlight, leadership and correct class counts. Give Refresh a visible cooldown
-rather than accepting clicks that only produce a chat warning.
+highlight, leadership and correct class counts. Refresh now disables and counts
+down using the transport's five-second cooldown.
 
 **Verify:** Review a full demo raid while solo. In a mixed group, confirm that
 edits appear on both clients and incoming changes update the open window.

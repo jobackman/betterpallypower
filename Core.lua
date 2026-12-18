@@ -105,6 +105,7 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
     elseif command == "refresh" then
         local ok, reason = addon.Refresh(true)
         addon.Print(ok and "Sync queued." or reason)
+        addon.UI.Refresh()
     elseif command == "sync" then
         addon.PrintSync()
     elseif command == "roster" then
