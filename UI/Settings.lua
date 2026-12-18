@@ -1,6 +1,6 @@
 local _, addon = ...
 local UI = addon.UI
-local page, category
+local page
 
 local defaults = {
     trackerEnabled = false, trackerSolo = true, trackerParty = true,
@@ -40,7 +40,7 @@ local function slider(key, title, x, low, high, step, default, suffix)
     end
     local bar = CreateFrame("Slider", nil, page, "UISliderTemplate")
     bar:SetPoint("TOPLEFT", x, -253)
-    bar:SetSize(158, 17)
+    bar:SetSize(178, 17)
     bar:SetMinMaxValues(low, high)
     bar:SetValueStep(step)
     bar:SetObeyStepOnDrag(true)
@@ -119,22 +119,22 @@ function UI.InitSettings()
     page = CreateFrame("Frame", "BetterPallyPowerSettings", UIParent)
     page:Hide()
     page.checks, page.sliders = {}, {}
-    UI.Label(page, "GameFontNormalLarge", "TOPLEFT", 12, -12, "Better PallyPower")
+    UI.Label(page, "GameFontNormalLarge", "TOPLEFT", 12, -12, "Buff tracker")
     check("trackerEnabled", "Enable buff tracker", 8, 36)
     UI.Label(page, "GameFontHighlightSmall", "TOPLEFT", 35, -65,
         "Click reminders to cast before a pull. The tracker hides in combat.")
 
     section("Show tracker in", 92)
     check("trackerSolo", "Solo", 8, 115)
-    check("trackerParty", "Parties", 115, 115)
-    check("trackerRaid", "Raids", 268, 115)
-    check("trackerBG", "Battlegrounds", 398, 115)
+    check("trackerParty", "Parties", 160, 115)
+    check("trackerRaid", "Raids", 312, 115)
+    check("trackerBG", "Battlegrounds", 464, 115)
 
     section("Tracker appearance and position", 154)
     check("trackerUp", "Grow upward", 8, 177)
-    check("trackerClassColors", "Class-colored backgrounds", 170, 177)
+    check("trackerClassColors", "Class-colored backgrounds", 214, 177)
     local reset = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
-    reset:SetPoint("TOPLEFT", 398, -179)
+    reset:SetPoint("TOPLEFT", 469, -179)
     reset:SetSize(134, 23)
     reset:SetText("Reset position")
     reset:SetScript("OnClick", function() UI.TrackerCommand("reset") end)
@@ -142,39 +142,59 @@ function UI.InitSettings()
         "Hover over the tracker and drag the center grip to move it.")
 
     slider("trackerScale", "Scale", 12, 60, 150, 5, 100, "%")
-    slider("trackerOpacity", "Background", 195, 0, 100, 5, 100, "%")
-    slider("rebuffSeconds", "Rebuff before", 378, 0, 300, 15, 120, "s")
+    slider("trackerOpacity", "Background", 218, 0, 100, 5, 100, "%")
+    slider("rebuffSeconds", "Rebuff before", 424, 0, 300, 15, 120, "s")
 
     section("Tracker shortcuts on hover", 286)
     check("trackerAssignments", "Assignments", 8, 309)
-    check("trackerSettings", "Settings", 208, 309)
+    check("trackerSettings", "Settings", 214, 309)
     section("Casting and assignments", 346)
     check("preferNormal", "Prefer normal blessings on left-click", 8, 369)
     check("free", "Allow non-leaders to edit my assignments", 8, 396)
     UI.Label(page, "GameFontHighlight", "TOPLEFT", 12, -431, "Seal reminder")
     page.seal = UI.Button(page, 190, "Off", chooseSeal)
     page.seal:SetPoint("TOPLEFT", 118, -426)
-    check("trackerFury", "Righteous Fury reminder", 323, 423)
+    check("trackerFury", "Righteous Fury reminder", 351, 423)
     section("Minimap", 464)
     check("hideMinimap", "Hide minimap icon", 8, 487)
     local resetIcon = UI.Button(page, 134, "Reset icon", function() UI.MinimapCommand("reset") end)
-    resetIcon:SetPoint("TOPLEFT", 398, -489)
-    page:SetScript("OnShow", UI.SyncSettings)
+    resetIcon:SetPoint("TOPLEFT", 469, -489)
     page:SetScript("OnHide", UI.CloseMenu)
-    category = Settings.RegisterCanvasLayoutCategory(page, "Better PallyPower")
+    local launcher = CreateFrame("Frame", "BetterPallyPowerLauncher", UIParent)
+    launcher:Hide()
+    UI.Label(launcher, "GameFontNormalHuge", "CENTER", 0, 60, "Better PallyPower")
+    UI.Label(launcher, "GameFontHighlight", "CENTER", 0, 27, "Version " .. addon.version)
+    UI.Label(launcher, "GameFontHighlightLarge", "CENTER", 0, -6, "Open settings with /bpp settings")
+    launcher.open = UI.Button(launcher, 240, "Open Settings", function()
+        if InCombatLockdown() then return addon.Print("Open settings out of combat.") end
+        HideUIPanel(SettingsPanel)
+        UI.OpenSettings()
+    end)
+    launcher.open:SetHeight(36)
+    launcher.open:SetNormalFontObject(GameFontNormalLarge)
+    launcher.open:SetHighlightFontObject(GameFontHighlightLarge)
+    launcher.open:SetPoint("CENTER", 0, -50)
+    local category = Settings.RegisterCanvasLayoutCategory(launcher, "Better PallyPower")
+    launcher.category = category
     Settings.RegisterAddOnCategory(category)
     UI.SyncSettings()
 end
 
+function UI.AttachSettings(inset)
+    page:SetParent(inset)
+    page:SetPoint("TOPLEFT", 8, -3)
+    page:SetPoint("BOTTOMRIGHT", -8, 3)
+    return page
+end
+
 function UI.OpenSettings()
     if InCombatLockdown() then return addon.Print("Open settings out of combat.") end
-    UI.CloseMenu()
-    Settings.OpenToCategory(category:GetID())
+    UI.Open("settings")
 end
 
 function UI.ToggleSettings()
     if page:IsVisible() then
-        HideUIPanel(SettingsPanel)
+        BetterPallyPowerFrame:Hide()
     else
         UI.OpenSettings()
     end

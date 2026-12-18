@@ -73,7 +73,7 @@ test("live tracker binds both clicks, pauses in combat and disarms on demo or di
     page.seal:Click()
     BetterPallyPowerMenu.buttons[1]:Click()
     page.checks.trackerFury:Click()
-    HideUIPanel(SettingsPanel)
+    BetterPallyPowerFrame:Hide()
     local row = rows[2]
     assertEquals("player", row:GetAttribute("unit"))
     assertEquals("spell", row:GetAttribute("type1"))

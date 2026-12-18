@@ -171,9 +171,9 @@ change protected attributes in combat or present a stale action as a new one.
       combat, changed inputs, cancellation or failure.
 - [ ] Verify Auto Assign with a mixed live raid and incomplete reports.
 - [ ] Add reusable presets.
-- [x] Open settings from the assignment footer and toggle them directly on
-      minimap right-click. Manage minimap visibility and reset from settings.
-- [x] Add native AddOns settings for solo, party, raid and battleground
+- [x] Share one window between Assignments and Settings side tabs, preserving demo
+      and preview state. Provide a Blizzard AddOns launcher and minimap shortcut.
+- [x] Add settings for solo, party, raid and battleground
       visibility, growth direction and position reset.
 - [x] Add independent assignment and settings shortcuts at the anchored
       edge of the tracker, hidden when no reminders are due.

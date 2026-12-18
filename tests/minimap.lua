@@ -16,7 +16,7 @@ test("minimap toggles the manager, respects visibility and restores defaults", f
     button:Click("RightButton")
     assert(BetterPallyPowerSettings:IsVisible())
     BetterPallyPowerSettings.checks.hideMinimap:Click()
-    HideUIPanel(SettingsPanel)
+    BetterPallyPowerFrame:Hide()
     assert(not button:IsShown() and BetterPallyPowerDB.hideMinimap)
     BetterPallyPowerDB.minimapAngle = 0
     command("minimap reset")

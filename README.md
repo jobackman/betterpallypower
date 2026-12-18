@@ -8,7 +8,7 @@ The assignment window supports live blessing and aura edits.
 | --- | --- |
 | `/bpp` | Toggle the assignment manager |
 | `/bpp minimap on`, `off` or `reset` | Show, hide or reset the minimap button |
-| `/bpp settings` | Open Settings → AddOns → Better PallyPower |
+| `/bpp settings` | Open the manager’s Settings tab |
 | `/bpp tracker on`, `off` or `reset` | Toggle or reset the interactive buff tracker |
 | `/bpp help` | Show the version and commands |
 | `/bpp demo` | Toggle a temporary 40-player raid with four paladins |
@@ -97,8 +97,15 @@ preview. Try it safely in `/bpp demo`.
 
 ### Interactive pre-pull tracker
 
-Open **Settings → AddOns → Better PallyPower** with `/bpp settings`, the
-assignment window’s Settings button or a right-click on the minimap icon. Choose solo, party, raid and battleground visibility separately.
+Click the **Settings** cog below **Assignments** on the window’s right edge, type `/bpp settings`,
+or right-click the minimap icon. Blizzard’s **Settings → AddOns → Better
+PallyPower** page also has an **Open Settings** button.
+
+Toggle **Demo** on either tab to keep the simulated raid active while you
+adjust the tracker. Enable the tracker and raid visibility to see changes.
+Settings are saved; simulated assignments are not.
+
+Choose solo, party, raid and battleground visibility separately.
 Battlegrounds use their own rule instead of party/raid; demo uses raid.
 Hover anywhere on the tracker to reveal the shortcuts and center grip.
 Drag only the grip to reposition the tracker. Rows stay clickable and

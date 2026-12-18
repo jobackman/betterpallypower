@@ -166,7 +166,8 @@ local function refresh(frame)
     local count = #roster.paladins
     local visible = math.min(count, maxRows)
     frame.offset = math.min(frame.offset, count - visible)
-    frame:SetHeight(158 + math.max(visible, 1) * rowHeight)
+    local settings = frame.onSettings
+    frame:SetHeight(settings and 630 or 158 + math.max(visible, 1) * rowHeight)
     frame.summary:SetText(("%s  |  %d %s  |  %d %s"):format(
         roster.kind == "raid" and "Raid" or roster.kind == "party" and "Party" or "Solo",
         #roster.members, #roster.members == 1 and "player" or "players",
@@ -177,16 +178,22 @@ local function refresh(frame)
         mode = (view.demo and "Demo" or "Auto Assign") .. (plan.applying and " — Applying" or " — Preview")
     end
     frame.mode:SetText(mode)
-    frame.auto:SetShown(not plan)
-    frame.settings:SetShown(not plan)
-    frame.refresh:SetShown(not plan)
+    frame.auto:SetShown(not settings and not plan)
+    frame.refresh:SetShown(not settings and not plan)
     frame.preview:SetShown(not plan)
-    frame.apply:SetShown(plan ~= nil)
-    frame.cancel:SetShown(plan ~= nil)
+    frame.apply:SetShown(not settings and plan ~= nil)
+    frame.cancel:SetShown(not settings and plan ~= nil)
     frame.preview:SetText(view.demo and "Exit Demo" or "Demo")
     frame.canRefresh = not view.demo and roster.kind ~= "solo" and
         (addon.Partner() ~= nil or not addon.SendBlock())
     updateCooldown(frame)
+
+    if settings then
+        frame.info:SetText(plan and "Return to Assignments to review Auto Assign."
+            or view.demo and "Demo raid active. Tracker changes are visible immediately."
+            or "Settings are saved automatically.")
+        return
+    end
 
     local warnings = addon.AssignmentWarnings(roster, view.assignments)
     local counts, overrides = {}, 0
@@ -210,7 +217,7 @@ local function refresh(frame)
         end
     end
     for i = 1, visible do
-        local row = frame.rows[i] or makeRow(frame.Inset, i)
+        local row = frame.rows[i] or makeRow(frame.matrix, i)
         frame.rows[i] = row
         local player = roster.paladins[i + frame.offset]
         drawRow(row, player, view.assignments[player.id], i, roster, warnings)
@@ -258,9 +265,27 @@ end
 local function create()
     local frame = UI.Window("BetterPallyPowerFrame", "Better PallyPower", width, 350)
     frame.offset, frame.rows, frame.headers = 0, {}, {}
+    local function sideTab(title, action)
+        local tab = CreateFrame("Button", nil, frame, "LargeSideTabButtonTemplate")
+        tab.tooltipText = title
+        tab:SetFillToInterior(true)
+        tab:SetScript("OnClick", action)
+        return tab
+    end
+    frame.assignments = sideTab("Assignments", function() UI.Open("assignments") end)
+    frame.assignments.Icon:SetTexture(626003)
+    frame.assignments:SetPoint("TOPLEFT", frame, "TOPRIGHT", 1, -57)
+    frame.settings = sideTab("Settings", UI.OpenSettings)
+    frame.settings.Icon:SetAtlas("GM-icon-settings")
+    frame.settings.Icon:SetVertexColor(1, .82, .32)
+    frame.settings:SetPoint("TOPLEFT", frame.assignments, "BOTTOMLEFT", 0, -2)
+    frame:SetClampRectInsets(0, frame.assignments:GetWidth(), 0, 0)
     frame.summary = UI.Label(frame, "GameFontNormal", "TOPLEFT", 68, -34)
     frame.mode = UI.Label(frame, "GameFontNormal", "TOPRIGHT", -20, -34)
-    local inset = frame.Inset
+    frame.settingsPage = UI.AttachSettings(frame.Inset)
+    local inset = CreateFrame("Frame", nil, frame.Inset)
+    inset:SetAllPoints()
+    frame.matrix = inset
     UI.Label(inset, "GameFontNormal", "TOPLEFT", 19, -20, "Paladin")
     UI.Label(inset, "GameFontNormal", "TOP", auraX - (width - 10) / 2, -20, "Aura")
     local divider = inset:CreateTexture(nil, "BORDER")
@@ -286,8 +311,6 @@ local function create()
     frame.preview:SetPoint("BOTTOMRIGHT", -11, 8)
     frame.refresh = UI.Button(frame, 100, "Refresh", function() SlashCmdList.BETTERPALLYPOWER("refresh") end)
     frame.refresh:SetPoint("RIGHT", frame.preview, "LEFT", -5, 0)
-    frame.settings = UI.Button(frame, 100, "Settings", UI.OpenSettings)
-    frame.settings:SetPoint("RIGHT", frame.refresh, "LEFT", -5, 0)
     frame.auto = UI.Button(frame, 108, "Auto Assign", function()
         GameTooltip:Hide()
         UI.CloseMenu()
@@ -296,7 +319,7 @@ local function create()
         frame.plan = plan
         refresh(frame)
     end)
-    frame.auto:SetPoint("RIGHT", frame.settings, "LEFT", -5, 0)
+    frame.auto:SetPoint("RIGHT", frame.refresh, "LEFT", -5, 0)
     frame.auto.tip = "Preview automatic assignments"
     frame.auto.detail = "Use known spells for editable paladins. Keeps player overrides. Refresh first to request spell reports."
     UI.Hover(frame.auto)
@@ -312,6 +335,7 @@ local function create()
     frame:EnableMouseWheel(true)
     frame:SetScript("OnMouseWheel", function(self, delta)
         UI.CloseMenu()
+        if self.onSettings then return end
         self.offset = math.max(0, self.offset - delta)
         refresh(self)
     end)
@@ -327,19 +351,30 @@ local function create()
     return frame
 end
 
-function UI.Open()
+function UI.Open(tab)
     UI.CloseMenu()
     panel = panel or create()
-    panel.offset = 0
+    -- Demo toggles reopen the current tab rather than replacing the window.
+    local settings = tab == "settings" or (not tab and panel:IsShown() and panel.onSettings) or false
+    if not panel:IsShown() or not tab then panel.offset = 0 end
+    panel.onSettings = settings
+    panel.matrix:SetShown(not settings)
+    panel.settingsPage:SetShown(settings)
+    panel.assignments:SetChecked(not settings)
+    panel.settings:SetChecked(settings)
+    if settings then UI.SyncSettings() end
     refresh(panel)
     panel:Show()
 end
 
 function UI.Toggle()
-    if panel and panel:IsShown() then panel:Hide() else UI.Open() end
+    if panel and panel:IsShown() and not panel.onSettings then panel:Hide() else UI.Open("assignments") end
 end
 
 function UI.Refresh()
-    if panel and panel:IsShown() then refresh(panel) end
+    if panel and panel:IsShown() then
+        refresh(panel)
+        if panel.onSettings then UI.SyncSettings() end
+    end
     UI.RefreshTracker()
 end

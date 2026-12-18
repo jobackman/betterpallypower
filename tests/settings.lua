@@ -17,14 +17,61 @@ local function missingFury()
     end
 end
 
-test("native settings and tracker shortcuts control visibility, anchor and hover controls", function()
+test("tabs preserve demo edits and preview tracker changes without arming casts", function()
+    command("demo")
+    local frame = BetterPallyPowerFrame
+    local page = BetterPallyPowerSettings
+    assert(frame.assignments.SelectedTexture:IsShown() and not frame.settings.SelectedTexture:IsShown())
+    assert(frame.settings:GetTop() < frame.assignments:GetBottom())
+    frame.rows[1].cells[1]:Click("RightButton")
+    frame.settings:Click()
+    assert(page:IsVisible() and not frame.rows[1]:IsVisible() and not frame.auto:IsShown())
+    assert(frame.settings.SelectedTexture:IsShown() and not frame.assignments.SelectedTexture:IsShown())
+    assertEquals("Demo raid", frame.mode:GetText())
+    page.checks.trackerEnabled:Click()
+    page.sliders.trackerScale:SetValue(120)
+    local tracker = BetterPallyPowerTracker
+    assert(tracker:IsVisible() and not tracker.rows[1]:GetAttribute("type1"))
+    assert(math.abs(tracker:GetScale() - 1.2) < .001)
+    page.sliders.trackerScale:SetValue(100)
+    frame.assignments:Click()
+    assert(frame.rows[1]:IsVisible() and not frame.rows[1].cells[1].value)
+    frame.auto:Click()
+    local plan = assert(frame.plan)
+    command("settings")
+    assert(page:IsVisible() and not frame.apply:IsVisible())
+    tracker.assignments:Click()
+    assert(frame.plan == plan and frame.apply:IsVisible())
+    frame.cancel:Click()
+    frame.settings:Click()
+    frame.preview:Click()
+    assert(page:IsVisible() and frame.mode:GetText() ~= "Demo raid")
+    frame.preview:Click()
+    assert(page:IsVisible() and frame.mode:GetText() == "Demo raid")
+    page.checks.trackerEnabled:Click()
+    frame:Hide()
+    command("")
+    assert(frame.mode:GetText() ~= "Demo raid" and frame.matrix:IsVisible())
+    frame:Hide()
+end)
+
+test("Blizzard AddOns launcher opens the manager on Settings", function()
+    local launcher = BetterPallyPowerLauncher
+    Settings.OpenToCategory(launcher.category:GetID())
+    assert(launcher:IsVisible())
+    launcher.open:Click()
+    assert(not SettingsPanel:IsShown() and BetterPallyPowerSettings:IsVisible())
+    BetterPallyPowerFrame:Hide()
+end)
+
+test("settings and tracker shortcuts control visibility, anchor and hover controls", function()
     command("settings")
     local page = BetterPallyPowerSettings
     local boxes = page.checks
     assert(page:IsVisible())
     boxes.trackerEnabled:Click()
     local restore = missingFury()
-    HideUIPanel(SettingsPanel)
+    BetterPallyPowerFrame:Hide()
     local tracker = BetterPallyPowerTracker
     local original = tracker.IsMouseOver
     local hovering = true
@@ -44,7 +91,7 @@ test("native settings and tracker shortcuts control visibility, anchor and hover
     boxes.trackerSettings:Click()
     boxes.trackerAssignments:Click()
     restore()
-    HideUIPanel(SettingsPanel)
+    BetterPallyPowerFrame:Hide()
 
     command("demo")
     assert(tracker:IsShown())
