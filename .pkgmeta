@@ -3,3 +3,4 @@ package-as: BetterPallyPower
 ignore:
   - .github
   - README.md
+  - PLAN.md

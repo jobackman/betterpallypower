@@ -1,0 +1,149 @@
+# Better PallyPower development plan
+
+**Goal:** Replace PallyPower on WoW Forever without asking the rest of the
+group to switch. A raid leader using either addon should be able to assign
+blessings and auras, and each paladin should see what needs attention.
+
+**Current state:** The scaffold loads in Forever and `/bpp` reports its version.
+GitHub Actions and BigWigs packaging are configured. Next: Phase 1.
+
+Keep this document current as work lands. Check off verified tasks, update the
+current state, and record decisions that change the scope or assumptions below.
+Version numbers are planning targets, not instructions to publish a release.
+
+## Design decisions
+
+- Build a standalone addon using native Lua and modern Blizzard APIs. Implement
+  the protocol independently; don't copy PallyPower code, artwork or UI.
+- Prioritize interoperability, then assignment UI, then tracking and casting.
+  The UI reads shared state, not wire messages. Protocol parsing and assignment
+  rules should be testable outside WoW.
+- Keep the assignment manager separate from the compact gameplay tracker.
+  Use Blizzard-style controls, class colors, spell icons and readable labels.
+  Highlight actions needed rather than coloring every button.
+- Start with event-driven updates and minimal dependencies. Keep Forever API
+  quirks behind small adapters rather than adding support for other clients.
+
+## Roadmap
+
+### Phase 1 — Foundation and demo data
+
+- [x] Load on Forever (interface 16001) and verify `/bpp` in game.
+- [ ] Add lifecycle handling, saved settings with defaults, and diagnostics.
+- [ ] Define class, blessing and aura identifiers. Discover known spells from
+      the client and keep spell IDs separate from protocol indices.
+- [ ] Track party and raid membership, roles and leadership. Use GUIDs where
+      available, full names for synchronization and unambiguous display names.
+- [ ] Add a Lua test runner and CI checks independent of release tags.
+- [ ] Add `/bpp demo` to toggle a deterministic simulated 40-player raid.
+      Include multiple paladins, surnames, individual overrides, conflicting
+      assignments, missing and expiring buffs, and unavailable players.
+
+**Verify:** Inspect real roster and spell data through diagnostics. Exercise
+the same state model with demo data while solo. Demo mode must never broadcast,
+respond to requests, cast spells or persist simulated assignments. Exiting
+restores the current live view, including roster changes made during the demo.
+
+### Phase 2 — PallyPower interoperability (0.1.0)
+
+- [ ] Document wire formats, index mappings, empty values, name escaping,
+      batching and request/reply routing. Add representative test fixtures.
+- [ ] Register `PLPWR` and start with a strictly passive listener. Decode
+      snapshots and incremental updates into assignment state.
+- [ ] Validate sender, roster membership, distribution, payload and permissions.
+      Cover self-edits, leader/assistant rights, free assignment and instance
+      group differences. Treat leadership announcements as hints, not authority.
+- [ ] Implement outgoing requests, replies and edits. Throttle traffic, ignore
+      self-echoes, avoid reply loops and resync after roster changes or reloads.
+- [ ] Prevent competing broadcasts if original PallyPower is also loaded.
+
+**Verify:** First observe original PallyPower locally with no outgoing traffic.
+Then test separate players running different addons in both directions. Check
+join, reload, reassignment, individual overrides, clear and unauthorized edits.
+Repeat with two Better PallyPower clients.
+
+### Phase 3 — Assignment manager (0.2.0)
+
+- [ ] Make `/bpp` open the manager. Add reusable UI components and a demo
+      indicator. Show group size, paladin count and sync status.
+- [ ] Build a matrix with paladins as rows, an aura selector and one column
+      per class. Highlight the local player and mark read-only assignments.
+- [ ] Click to select a blessing, right-click to clear, and open a class to
+      manage individual overrides. Apply authorized edits without a Save step.
+- [ ] Flag duplicate blessings, overlapping auras and unassigned cells.
+      Add refresh and permission-aware clear actions.
+
+**Verify:** Review a full demo raid while solo. In a mixed group, confirm that
+edits appear on both clients and incoming changes update the open window.
+
+### Phase 4 — Buff tracking (0.3.0)
+
+- [ ] Scan relevant auras and track coverage and expiration per player,
+      including overrides and the local paladin's assigned aura.
+- [ ] Cache last readable expiration times when combat restricts aura data.
+      Distinguish unknown from missing and refresh when data becomes readable.
+- [ ] Build a movable tracker showing only present classes, assigned blessing,
+      coverage and time remaining. Expand rows to see individual players.
+- [ ] Distinguish expiring, missing, offline, dead and out-of-range players.
+
+**Verify:** Test transitions into and out of combat in a dungeon or raid.
+Restricted values must not produce Lua errors or false missing-buff warnings.
+
+### Phase 5 — Secure casting (0.4.0)
+
+- [ ] Prototype secure, user-triggered player and class buttons and keybindings.
+- [ ] Support normal blessings when Greater Blessings are unknown. Validate
+      spell and target selection against the live client.
+- [ ] Add Buff Next only where secure targeting permits it. Provide explicit
+      player buttons when dynamic selection isn't available.
+
+**Verify:** Test combat lockdown, roster changes and assignment changes. Never
+change protected attributes in combat or present a stale action as a new one.
+
+### Phase 6 — Quality of life (0.5.0) and release readiness (1.0.0)
+
+- [ ] Add automatic assignment generation and reusable presets.
+- [ ] Integrate native settings for visibility, layout, scale, refresh
+      thresholds, permissions, casting preferences and diagnostics.
+- [ ] Evaluate optional seal and Righteous Fury tracking and localization.
+- [ ] Profile a full raid, test mixed-addon groups and verify a clean install
+      from a packaged ZIP before declaring 1.0.0 ready.
+
+## Implementation references
+
+### Module boundaries
+
+| Area | Responsibility |
+| --- | --- |
+| Core and database | Lifecycle, commands, preferences and defaults |
+| Data and roster | Spell discovery, class mappings, membership and identity |
+| Assignments | State, overrides, permissions and automatic assignment rules |
+| Communication | Wire codec, transport, throttling and synchronization |
+| Tracking and casting | Observed coverage, expiration estimates and secure actions |
+| UI | Theme, manager, tracker, player lists and settings |
+| Demo and tests | Isolated sample state, protocol fixtures and regression cases |
+
+### PallyPower Forever protocol
+
+Observed in the installed PallyPower Forever port (`v1.6.15-classic`).
+See its `PallyPower_Camelot.toc`, `PallyPowerValues.lua`, `PallyPower.lua`
+and `FOREVER_PORT.md` when revisiting compatibility. The prefix is `PLPWR`;
+distributions are `PARTY`, `RAID`, `INSTANCE_CHAT` and `WHISPER`.
+
+| Message | Purpose |
+| --- | --- |
+| REQ | Request synchronization |
+| SELF / ASELF | Report known blessings or auras and assignments |
+| ASSIGN / PASSIGN / MASSIGN | Set a class, a complete row or all classes to one blessing |
+| NASSIGN | Set or clear individual player overrides, possibly batched |
+| AASSIGN | Assign an aura |
+| CLEAR | Clear assignments, optionally preserving auras |
+| PPLEADER / FREEASSIGN | Announce leadership or assignment permissions |
+| SYMCOUNT / COOLDOWNS | Report reagents and cooldowns; may accompany FREEASSIGN |
+
+### Forever assumptions to recheck
+
+The installed port describes nine class slots (Shaman in slot 9 for both
+factions), no pet blessings, surnames, 60-minute blessings, no improved talent
+ranks and no Greater Blessings at the time of writing. Confirm against live
+spell and aura data rather than hard-coding temporary client limitations.

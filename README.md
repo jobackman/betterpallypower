@@ -3,6 +3,8 @@
 A WoW Forever addon for coordinating paladin blessings. The initial scaffold
 provides a load check (`/bpp`); blessing management isn't implemented yet.
 
+See the [development plan](PLAN.md) for milestones and compatibility notes.
+
 ## Development
 
 Link the repository root into the Forever client's `Interface/AddOns` directory
