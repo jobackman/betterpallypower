@@ -42,7 +42,7 @@ simulator out of CI unless a suitable Forever image becomes available.
 
 - [x] Load on Forever (interface 16001) and verify `/bpp` in game.
 - [x] Add lifecycle handling, saved settings with defaults, and diagnostics.
-- [ ] Define class, blessing and aura identifiers. Discover known spells from
+- [x] Define class, blessing and aura identifiers. Discover known spells from
       the client and keep spell IDs separate from protocol indices.
 - [ ] Track party and raid membership, roles and leadership. Use GUIDs where
       available, full names for synchronization and unambiguous display names.

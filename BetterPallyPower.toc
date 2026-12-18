@@ -4,4 +4,5 @@
 ## Version: @project-version@
 ## SavedVariables: BetterPallyPowerDB
 
+Spells.lua
 Core.lua
