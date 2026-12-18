@@ -1,0 +1,11 @@
+test("runs on Forever as a paladin", function()
+    local _, _, _, interface = GetBuildInfo()
+    local _, class = UnitClass("player")
+    assertEquals(16001, interface)
+    assertEquals("PALADIN", class)
+end)
+
+test("registers and handles /bpp", function()
+    assertEquals("/bpp", SLASH_BETTERPALLYPOWER1)
+    SlashCmdList.BETTERPALLYPOWER("")
+end)

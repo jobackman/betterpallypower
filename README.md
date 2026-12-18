@@ -18,6 +18,39 @@ ln -s "$PWD" "/path/to/Interface/AddOns/BetterPallyPower"
 Restart the client, enable Better PallyPower, and run `/bpp`. A source checkout
 reports `dev`. Use `/reload` after Lua edits.
 
+### Local UI simulator (Linux)
+
+Use the **Forever** Linux x86-64 archive from
+[wow-ui-sim v0.1.42](https://github.com/Osso/wow-ui-sim/releases/tag/v0.1.42).
+Extract its contents (including spell data) into
+`${XDG_DATA_HOME:-$HOME/.local/share}/wow-ui-sim/forever-v0.1.42/`
+or set `WOW_SIM_BIN` to the absolute path of the extracted `wow-sim`.
+
+On first run, set `WOW_INSTALL_PATH` to the WoW root containing `Data` and
+`_forever_`. The simulator remembers the installation and caches Blizzard UI
+files. The game itself doesn't need to be running.
+
+```sh
+WOW_INSTALL_PATH="/path/to/World of Warcraft" ./scripts/test.sh
+./scripts/simulate.sh                              # interactive paladin session
+./scripts/screenshot.sh --width 1280 --height 720  # screenshots/preview.png
+```
+
+Set `BPP_LUA` to run Lua after startup, for example:
+
+```sh
+BPP_LUA='SlashCmdList.BETTERPALLYPOWER("")' ./scripts/screenshot.sh
+```
+
+Each run uses a temporary addon directory linked to this checkout and a fresh
+WTF directory. Only BetterPallyPower and simulator/Blizzard dependencies load.
+Add simulator tests under `tests/`; they aren't loaded in game or packaged.
+
+The scripts allow UI build mismatches because Forever updates more frequently
+than the simulator's pinned UI. The smoke tests check interface 16001. Verify
+rendering differences, live addon traffic and secure casting in game. Simulator
+tests are local, not a prerequisite for the release workflow.
+
 ## Releases
 
 After pushing the commits to GitHub, push a version tag:

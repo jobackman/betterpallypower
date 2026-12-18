@@ -5,7 +5,8 @@ group to switch. A raid leader using either addon should be able to assign
 blessings and auras, and each paladin should see what needs attention.
 
 **Current state:** The scaffold loads in Forever and `/bpp` reports its version.
-GitHub Actions and BigWigs packaging are configured. Next: Phase 1.
+Local Forever simulation, GitHub Actions and BigWigs packaging are configured.
+Next: Phase 1.
 
 Keep this document current as work lands. Check off verified tasks, update the
 current state, and record decisions that change the scope or assumptions below.
@@ -25,6 +26,17 @@ Version numbers are planning targets, not instructions to publish a release.
   quirks behind small adapters rather than adding support for other clients.
 
 ## Roadmap
+
+### Phase 0 — Local development tools
+
+- [x] Load this checkout in an isolated Forever simulator paladin session.
+- [x] Verify interactive startup, headless screenshots and addon smoke tests.
+- [x] Document the [local commands](README.md#local-ui-simulator-linux) and
+      exclude scripts, tests and screenshots from releases.
+
+Use plain Lua tests for logic, local simulator tests for events and UI, and the
+real client for multiplayer, restricted values and secure casting. Keep the
+simulator out of CI unless a suitable Forever image becomes available.
 
 ### Phase 1 — Foundation and demo data
 
