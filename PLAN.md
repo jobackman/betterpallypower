@@ -175,7 +175,7 @@ change protected attributes in combat or present a stale action as a new one.
       reminder rows with class colors and warm missing counts.
 - [x] Space rows apart and reveal shortcuts and a dedicated center drag
       handle on tracker hover. Retire lock mode without shifting cast targets.
-- [x] Outline each reminder with a subtle border and gold hover highlight.
+- [x] Use rounded, borderless reminder backgrounds with an inset class accent.
 - [ ] Extend settings with scale, refresh thresholds, permissions, casting
       preferences and diagnostics.
 - [ ] Evaluate optional seal and Righteous Fury tracking and localization.

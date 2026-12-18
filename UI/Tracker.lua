@@ -72,37 +72,25 @@ local function details(row)
     GameTooltip:Show()
 end
 
--- The class accent forms the left edge. Keep the outline inside the row
--- so the gap and the clickable area stay unchanged.
-local function outline(row, layer, r, g, b, alpha)
-    for _, point in ipairs({ "TOP", "BOTTOM", "RIGHT" }) do
-        local edge = row:CreateTexture(nil, layer)
-        edge:SetColorTexture(r, g, b, alpha)
-        edge:SetPoint(point)
-        if point == "RIGHT" then
-            edge:SetSize(1, rowHeight - 2)
-        else
-            edge:SetSize(width, 1)
-        end
-    end
-end
+-- White alpha silhouette, sized for a six-pixel corner radius at 202x36.
+local rowTexture = "Interface\\AddOns\\BetterPallyPower\\Media\\TrackerRow.tga"
 
 local function rowFrame()
     local row = CreateFrame("Button", nil, panel, "SecureActionButtonTemplate")
     row:SetSize(width, rowHeight)
     row:RegisterForClicks("LeftButtonDown", "LeftButtonUp", "RightButtonDown", "RightButtonUp")
-    UI.Fill(row, .015, .02, .03, .55)
+    local background = row:CreateTexture(nil, "BACKGROUND")
+    background:SetAllPoints()
+    background:SetTexture(rowTexture)
+    background:SetVertexColor(.015, .02, .03, .55)
     row.tint = row:CreateTexture(nil, "BORDER")
-    row.tint:SetPoint("TOPLEFT")
-    row.tint:SetPoint("BOTTOMRIGHT", -44, 0)
-    row.tint:SetColorTexture(1, 1, 1)
+    row.tint:SetAllPoints()
+    row.tint:SetTexture(rowTexture)
     row.tint:SetAlpha(.4)
     row.accent = row:CreateTexture(nil, "ARTWORK")
-    row.accent:SetPoint("TOPLEFT", 0, -1)
-    row.accent:SetPoint("BOTTOMLEFT", 0, 1)
+    row.accent:SetPoint("TOPLEFT", 0, -6)
+    row.accent:SetPoint("BOTTOMLEFT", 0, 6)
     row.accent:SetWidth(2)
-    outline(row, "OVERLAY", 1, .95, .84, .32)
-    outline(row, "HIGHLIGHT", 1, .79, .29, .85)
     local highlight = row:CreateTexture(nil, "HIGHLIGHT")
     highlight:SetPoint("TOPLEFT", 35, 0)
     highlight:SetPoint("BOTTOMRIGHT", -30, 0)
