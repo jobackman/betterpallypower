@@ -39,11 +39,11 @@ events:SetScript("OnEvent", function(self, event, name, ...)
         self:RegisterEvent("PLAYER_ROLES_ASSIGNED")
         self:RegisterEvent("PLAYER_REGEN_ENABLED")
         addon.live.roster = addon.ScanRoster()
-        addon.UI.InitMinimap()
         addon.StartObserver(self)
         addon.live.spells = addon.ScanSpells()
         addon.UpdateTransport()
         if addon.settings.debug then addon.Print("Logged in: " .. addon.version) end
+        addon.UI.InitMinimap()
     elseif event == "PLAYER_LOGOUT" then
         addon.SaveForReload()
     elseif event == "CHAT_MSG_ADDON" then
