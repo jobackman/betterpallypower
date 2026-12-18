@@ -1,0 +1,152 @@
+local _, addon = ...
+local prefix = "PLPWR"
+local observed = { accepted = 0, ignored = 0 }
+local peers = {}
+
+function addon.StartObserver(frame)
+    if not C_ChatInfo.IsAddonMessagePrefixRegistered(prefix) then
+        C_ChatInfo.RegisterAddonMessagePrefix(prefix)
+    end
+    observed.listening = C_ChatInfo.IsAddonMessagePrefixRegistered(prefix)
+    if observed.listening then frame:RegisterEvent("CHAT_MSG_ADDON") end
+end
+
+-- Don't carry permissions, overrides or assignments past a group departure.
+function addon.PruneObserver()
+    local live = addon.live
+    local members = live.roster.byID
+    for id in pairs(peers) do
+        if not members[id] then peers[id] = nil end
+    end
+    for id, row in pairs(live.assignments) do
+        if not members[id] then
+            live.assignments[id] = nil
+        else
+            for target in pairs(row.overrides) do
+                if not members[target] then row.overrides[target] = nil end
+            end
+        end
+    end
+end
+
+local function member(name)
+    local byName = addon.live.roster.byName
+    if byName[name] then return byName[name] end
+    -- Chat senders can include the local realm even when GetUnitName omits it.
+    -- Never strip a foreign realm or match on a first name.
+    local base, realm = name:match("^(.+)%-(.+)$")
+    if realm and realm == GetNormalizedRealmName() then return byName[base] end
+end
+
+local function rowFor(paladin)
+    local rows = addon.live.assignments
+    local id = paladin.id
+    if not rows[id] then rows[id] = { classes = {}, overrides = {} } end
+    return rows[id]
+end
+
+local function apply(sender, packet, instance)
+    local op = packet.op
+    local leader = not instance and (sender.leader or sender.assistant)
+    local function editable(paladin)
+        if not paladin or paladin.class ~= "PALADIN" then return false end
+        local peer = peers[paladin.id]
+        return sender == paladin or leader or (peer and peer.free)
+    end
+
+    if op == "REQ" then return true end -- Observation only. Never reply.
+    if op == "PPLEADER" then return leader and member(packet.name) == sender end
+    if op == "CLEAR" then
+        local changed = false
+        for id, row in pairs(addon.live.assignments) do
+            if leader or (peers[id] and peers[id].free) then
+                row.classes, row.overrides = {}, {}
+                if not packet.keepAura then row.aura = nil end
+                changed = true
+            end
+        end
+        return leader or changed
+    end
+    if op == "NASSIGN" then
+        -- Resolve and authorize the complete batch before changing any rows.
+        for _, edit in ipairs(packet.edits) do
+            edit.paladin, edit.player = member(edit.name), member(edit.target)
+            if not editable(edit.paladin) or not edit.player or edit.player.class ~= edit.class then
+                return false
+            end
+        end
+        for _, edit in ipairs(packet.edits) do
+            rowFor(edit.paladin).overrides[edit.player.id] = edit.blessing
+        end
+        return true
+    end
+
+    local paladin = sender
+    if packet.name then paladin = member(packet.name) end
+    if not editable(paladin) then return false end
+    local row = rowFor(paladin)
+    if op == "SELF" or op == "ASELF" or op == "FREEASSIGN" or op == "SYMCOUNT" then
+        local peer = peers[sender.id] or {}
+        peers[sender.id] = peer
+        if op == "SELF" then
+            peer.blessings, row.classes = packet.skills, packet.classes
+        elseif op == "ASELF" then
+            peer.auras, row.aura = packet.skills, packet.aura
+        elseif op == "FREEASSIGN" then
+            peer.free = packet.free
+        end
+        if packet.symbols then peer.symbols = packet.symbols end
+        if packet.cooldowns then peer.cooldowns = packet.cooldowns end
+    elseif op == "PASSIGN" then
+        row.classes = packet.classes
+    elseif op == "ASSIGN" then
+        row.classes[packet.class] = packet.blessing
+    elseif op == "AASSIGN" then
+        row.aura = packet.aura
+    elseif op == "MASSIGN" then
+        for _, class in ipairs(addon.classes) do row.classes[class] = packet.blessing end
+    else
+        return false
+    end
+    return true
+end
+
+function addon.Observe(tag, message, channel, source)
+    if addon.demo or issecretvalue(tag) or tag ~= prefix then return end
+    if issecretvalue(channel) or issecretvalue(source) or issecretvalue(message) then return end
+    local kind = addon.live.roster.kind
+    local instance = IsInGroup(LE_PARTY_CATEGORY_INSTANCE) and IsInInstance()
+    local groupChannel = instance and "INSTANCE_CHAT" or kind == "raid" and "RAID" or "PARTY"
+    if kind == "solo" or (channel ~= "WHISPER" and channel ~= groupChannel) then return end
+    local sender = type(source) == "string" and member(source)
+    if not sender or sender.isPlayer then return end
+
+    local packet = addon.Decode(message)
+    local accepted = packet and apply(sender, packet, instance)
+    local result = accepted and "accepted" or "ignored"
+    observed[result] = observed[result] + 1
+    if addon.settings.debug then
+        addon.Print(("%s %s from %s: %s"):format(channel,
+            packet and packet.op or "unknown/malformed", sender.name, result))
+    end
+end
+
+function addon.PrintSync()
+    if not observed.listening then return addon.Print("PLPWR registration failed.") end
+    if addon.demo then return addon.Print("Passive listener paused during demo.") end
+    addon.Print(("PLPWR receive only: %d accepted, %d ignored this session."):format(
+        observed.accepted, observed.ignored))
+    for _, paladin in ipairs(addon.live.roster.paladins) do
+        local row = addon.live.assignments[paladin.id]
+        if row then
+            local assigned, overrides = {}, 0
+            for _, class in ipairs(addon.classes) do
+                local blessing = row.classes[class]
+                if blessing then assigned[#assigned + 1] = class .. "=" .. blessing end
+            end
+            for _ in pairs(row.overrides) do overrides = overrides + 1 end
+            print(("%s: aura %s, overrides: %d. %s"):format(paladin.name,
+                row.aura or "-", overrides, table.concat(assigned, ", ")))
+        end
+    end
+end

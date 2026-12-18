@@ -28,7 +28,14 @@ loadModule("Spells.lua")
 loadModule("Roster.lua")
 loadModule("Demo.lua")
 loadModule("Communication/Protocol.lua")
+loadModule("Communication/Observer.lua")
 loadModule("Core.lua")
+
+local registered
+C_ChatInfo = {
+    RegisterAddonMessagePrefix = function(tag) registered = tag end,
+    IsAddonMessagePrefixRegistered = function(tag) return registered == tag end,
+}
 
 local units = { player = { name = "Lina Dawn", class = "PALADIN", guid = "P1" } }
 local raid, size = false, 0
@@ -141,5 +148,7 @@ test("demo is disposable and hides, but never replaces, live updates", function(
 end)
 
 assert(loadfile("spec/protocol.lua"))(addon, test)
+
+assert(loadfile("spec/observer.lua"))(addon, test, frame, units, secret)
 
 print(count .. " tests passed")

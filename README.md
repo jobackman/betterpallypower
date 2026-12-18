@@ -1,7 +1,8 @@
 # Better PallyPower
 
 A WoW Forever addon for coordinating paladin blessings. The foundation
-tracks your group and spellbook. Assignment sync and UI are not implemented yet.
+tracks your group and spellbook and passively reads PallyPower assignments.
+Outgoing sync and graphical controls are not implemented yet.
 
 | Command | Purpose |
 | --- | --- |
@@ -9,12 +10,28 @@ tracks your group and spellbook. Assignment sync and UI are not implemented yet.
 | `/bpp demo` | Toggle a temporary 40-player raid with four paladins |
 | `/bpp roster` | List live or demo members, roles and leadership in chat |
 | `/bpp spells` | List known blessings and auras from your live spellbook |
+| `/bpp sync` | Show passive PLPWR session counts and observed assignments |
 | `/bpp debug` | Toggle saved diagnostic logging |
 
 Demo mode is currently a chat preview and test data source, not a window.
 It never changes the real group. Toggle it off to see the latest live roster.
 
 See the [development plan](PLAN.md) for milestones and compatibility notes.
+
+## Testing with PallyPower
+
+Leave the original addon enabled, turn demo mode off, and group with another
+PallyPower user. Check `/bpp roster` and enable `/bpp debug`. Ask the other
+player to change one of their own assignments, then run `/bpp sync`. Toggle
+debug off again when done.
+
+BetterPallyPower never requests or broadcasts data at this stage. It ignores
+your own messages, nonmembers and unrelated channels. Counts reflect eligible
+packets processed since login, not the number of people running PallyPower.
+Whispers between other players are invisible. Missing rows don't imply missing
+assignments. Demo mode pauses observation and may miss updates.
+
+See [protocol notes](PROTOCOL.md) for wire formats.
 
 ## Development
 

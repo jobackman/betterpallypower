@@ -16,7 +16,7 @@ end
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_LOGIN")
-events:SetScript("OnEvent", function(self, event, name)
+events:SetScript("OnEvent", function(self, event, name, ...)
     if event == "ADDON_LOADED" then
         if name ~= addonName then return end
         self:UnregisterEvent(event)
@@ -34,14 +34,18 @@ events:SetScript("OnEvent", function(self, event, name)
         self:RegisterEvent("PLAYER_ROLES_ASSIGNED")
         self:RegisterEvent("PLAYER_REGEN_ENABLED")
         addon.live.roster = addon.ScanRoster()
+        addon.StartObserver(self)
         addon.live.spells = addon.ScanSpells()
         if addon.settings.debug then addon.Print("Logged in: " .. addon.version) end
+    elseif event == "CHAT_MSG_ADDON" then
+        addon.Observe(name, ...)
     elseif event == "SPELLS_CHANGED" then
         addon.live.spells = addon.ScanSpells()
     else
         if event == "UNIT_NAME_UPDATE" and name ~= "player"
             and not name:match("^raid%d+$") and not name:match("^party%d+$") then return end
         addon.live.roster = addon.ScanRoster()
+        addon.PruneObserver()
         if addon.settings.debug then
             addon.Print(event .. ": " .. #addon.live.roster.members .. " group members")
         end
@@ -63,6 +67,8 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
             print("Two tank overrides and a Kings conflict on mages.")
             print("Use /bpp roster to inspect or /bpp demo to exit.")
         end
+    elseif command == "sync" then
+        addon.PrintSync()
     elseif command == "roster" then
         if addon.demo then addon.Print("Demo roster") end
         addon.PrintRoster(addon.View().roster)
@@ -72,6 +78,6 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
         addon.settings.debug = not addon.settings.debug
         addon.Print(addon.settings.debug and "Debug on." or "Debug off.")
     else
-        addon.Print(addon.version .. " loaded. Commands: demo, roster, spells, debug")
+        addon.Print(addon.version .. " loaded. Commands: demo, roster, spells, sync, debug")
     end
 end

@@ -7,7 +7,8 @@ blessings and auras, and each paladin should see what needs attention.
 **Current state:** The scaffold loads in Forever and `/bpp` reports its version.
 Local Forever simulation, GitHub Actions and BigWigs packaging are configured.
 Phase 1 implemented. Live spell discovery and demo roster display verified in
-Forever. Next: Phase 2 with passive protocol observation.
+Forever. Phase 2: receive-only observation implemented. Verify with a second
+PallyPower user before enabling any outgoing traffic.
 
 Keep this document current as work lands. Check off verified tasks, update the
 current state, and record decisions that change the scope or assumptions below.
@@ -64,16 +65,18 @@ restores the current live view, including roster changes made during the demo.
 
 - [x] Document [wire formats](PROTOCOL.md), index mappings, empty values, name escaping,
       batching and request/reply routing. Add representative test fixtures.
-- [ ] Register `PLPWR` and start with a strictly passive listener. Decode
+- [x] Register `PLPWR` and start with a strictly passive listener. Decode
       snapshots and incremental updates into assignment state.
-- [ ] Validate sender, roster membership, distribution, payload and permissions.
+- [x] Validate sender, roster membership, distribution, payload and permissions.
       Cover self-edits, leader/assistant rights, free assignment and instance
       group differences. Treat leadership announcements as hints, not authority.
 - [ ] Implement outgoing requests, replies and edits. Throttle traffic, ignore
       self-echoes, avoid reply loops and resync after roster changes or reloads.
 - [ ] Prevent competing broadcasts if original PallyPower is also loaded.
 
-**Verify:** First observe original PallyPower locally with no outgoing traffic.
+**Live verification pending:** Use `/bpp debug` and `/bpp sync` to observe a
+second PallyPower user with no outgoing traffic. Check `/bpp roster` if a sender
+is missing. Compare a class change, an aura and a player override.
 Then test separate players running different addons in both directions. Check
 join, reload, reassignment, individual overrides, clear and unauthorized edits.
 Repeat with two Better PallyPower clients.
