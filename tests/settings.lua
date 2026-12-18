@@ -35,7 +35,7 @@ test("native settings and tracker shortcuts control visibility, anchor and hover
     local row = tracker.rows[1]
     assert(row.tint:IsShown() and boxes.trackerClassColors:GetChecked())
     boxes.trackerClassColors:Click()
-    assert(not row.tint:IsShown() and row.accent:IsShown() and row.accent:GetWidth() == 4)
+    assert(not row.tint:IsShown() and row.accent:IsShown() and row.accent:GetWidth() == 3)
     boxes.trackerClassColors:Click()
     assert(row.tint:IsShown() and row.accent:IsShown())
     boxes.trackerUp:Click()

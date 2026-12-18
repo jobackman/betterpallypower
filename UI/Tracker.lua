@@ -89,7 +89,7 @@ local function rowFrame()
     row.tint:SetAlpha(.4)
     row.accent = row:CreateTexture(nil, "ARTWORK")
     -- Sample only the left edge, preserving the row's corner radius.
-    local stripe = 4
+    local stripe = 3
     row.accent:SetPoint("LEFT")
     row.accent:SetSize(stripe, rowHeight)
     row.accent:SetTexture(rowTexture)
