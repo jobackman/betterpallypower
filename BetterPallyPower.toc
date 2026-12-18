@@ -5,4 +5,5 @@
 ## SavedVariables: BetterPallyPowerDB
 
 Spells.lua
+Roster.lua
 Core.lua

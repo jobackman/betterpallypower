@@ -44,7 +44,7 @@ simulator out of CI unless a suitable Forever image becomes available.
 - [x] Add lifecycle handling, saved settings with defaults, and diagnostics.
 - [x] Define class, blessing and aura identifiers. Discover known spells from
       the client and keep spell IDs separate from protocol indices.
-- [ ] Track party and raid membership, roles and leadership. Use GUIDs where
+- [x] Track party and raid membership, roles and leadership. Use GUIDs where
       available, full names for synchronization and unambiguous display names.
 - [x] Add a Lua test runner and CI checks independent of release tags.
 - [ ] Add `/bpp demo` to toggle a deterministic simulated 40-player raid.

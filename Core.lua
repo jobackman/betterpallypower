@@ -23,22 +23,37 @@ events:SetScript("OnEvent", function(self, event, name)
         addon.settings = db
     elseif event == "PLAYER_LOGIN" then
         self:RegisterEvent("SPELLS_CHANGED")
+        self:RegisterEvent("GROUP_ROSTER_UPDATE")
+        self:RegisterEvent("PLAYER_ENTERING_WORLD")
+        self:RegisterEvent("UNIT_NAME_UPDATE")
+        self:RegisterEvent("PLAYER_ROLES_ASSIGNED")
+        self:RegisterEvent("PLAYER_REGEN_ENABLED")
+        addon.live.roster = addon.ScanRoster()
         addon.live.spells = addon.ScanSpells()
         if addon.settings.debug then addon.Print("Logged in: " .. addon.version) end
     elseif event == "SPELLS_CHANGED" then
         addon.live.spells = addon.ScanSpells()
+    else
+        if event == "UNIT_NAME_UPDATE" and name ~= "player"
+            and not name:match("^raid%d+$") and not name:match("^party%d+$") then return end
+        addon.live.roster = addon.ScanRoster()
+        if addon.settings.debug then
+            addon.Print(event .. ": " .. #addon.live.roster.members .. " group members")
+        end
     end
 end)
 
 SLASH_BETTERPALLYPOWER1 = "/bpp"
 SlashCmdList.BETTERPALLYPOWER = function(input)
     local command = input:lower():match("^%s*(%S*)")
-    if command == "spells" then
+    if command == "roster" then
+        addon.PrintRoster(addon.live.roster)
+    elseif command == "spells" then
         addon.PrintSpells(addon.live.spells)
     elseif command == "debug" then
         addon.settings.debug = not addon.settings.debug
         addon.Print(addon.settings.debug and "Debug on." or "Debug off.")
     else
-        addon.Print(addon.version .. " loaded. Commands: spells, debug")
+        addon.Print(addon.version .. " loaded. Commands: roster, spells, debug")
     end
 end
