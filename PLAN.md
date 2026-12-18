@@ -6,8 +6,8 @@ blessings and auras, and each paladin should see what needs attention.
 
 **Current state:** The scaffold loads in Forever and `/bpp` reports its version.
 Local Forever simulation, GitHub Actions and BigWigs packaging are configured.
-Phase 1 implemented and simulator-tested. Next: verify on the live client and
-begin Phase 2 with passive protocol observation.
+Phase 1 implemented. Live spell discovery and demo roster display verified in
+Forever. Next: Phase 2 with passive protocol observation.
 
 Keep this document current as work lands. Check off verified tasks, update the
 current state, and record decisions that change the scope or assumptions below.
@@ -52,8 +52,11 @@ simulator out of CI unless a suitable Forever image becomes available.
       Include multiple paladins, surnames, individual overrides, conflicting
       assignments, missing and expiring buffs, and unavailable players.
 
-**Live verification pending:** Inspect `/bpp roster` and `/bpp spells` on Forever. Exercise
-the same state model with demo data while solo. Demo mode must never broadcast,
+**Live verification:** `/bpp spells` reported 13 known spells. `/bpp roster` in
+demo mode showed 40 players and four paladins. Still check a real party or raid
+with demo mode off, including roster changes while the demo is active.
+
+Demo mode must never broadcast,
 respond to requests, cast spells or persist simulated assignments. Exiting
 restores the current live view, including roster changes made during the demo.
 
@@ -158,5 +161,7 @@ distributions are `PARTY`, `RAID`, `INSTANCE_CHAT` and `WHISPER`.
 
 The installed port describes nine class slots (Shaman in slot 9 for both
 factions), no pet blessings, surnames, 60-minute blessings, no improved talent
-ranks and no Greater Blessings at the time of writing. Confirm against live
-spell and aura data rather than hard-coding temporary client limitations.
+ranks and, in an earlier beta, no Greater Blessings. The live Forever spellbook
+now reports Greater Blessing of Kings (25898), Might (25782) and Wisdom (25894)
+as known. Discover each variant independently and verify actual casting and
+coverage in game rather than inferring them from spellbook availability.
