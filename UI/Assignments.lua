@@ -23,9 +23,8 @@ local function commit(roster, id, key, value, targetID)
     UI.Refresh()
 end
 
-function UI.ChooseSpell(owner, roster, id, key, current, targetID)
+local function spellOptions(roster, id, key, current, targetID)
     local title = LOCALIZED_CLASS_NAMES_MALE[key] or "Aura"
-    if targetID then title = roster.byID[targetID].name end
     local entries = {}
     local function option(value)
         local texture, name = UI.Spell(value)
@@ -36,53 +35,58 @@ function UI.ChooseSpell(owner, roster, id, key, current, targetID)
     end
     for _, value in ipairs(addon.AssignmentChoices(key, id, targetID)) do option(value) end
     option(nil)
-    UI.Menu(owner, roster.byID[id].name .. " - " .. title, entries)
-end
-
-local function chooseCaster(header, roster, target)
-    local view = addon.View()
-    if view.roster ~= roster then return addon.Print("Roster changed. Select the player again.") end
-    local entries = {}
-    local function add(paladin)
-        local row = view.assignments[paladin.id]
-        local current = row and row.overrides[target.id]
-        local icon = current and UI.Spell(current) or nil
-        entries[#entries + 1] = {
-            text = paladin.name, icon = icon,
-            action = function()
-                UI.ChooseSpell(header, roster, paladin.id, "OVERRIDE", current, target.id)
-            end,
-        }
-    end
-    for _, paladin in ipairs(roster.paladins) do
-        if view.demo or not addon.EditBlock(paladin) then add(paladin) end
-    end
-    if #entries == 0 then return addon.Print("No editable paladins.") end
-    if #entries == 1 then return entries[1].action() end
-    UI.Menu(header, "Choose paladin for " .. target.name, entries)
+    local caster = roster.byID[id].name
+    return targetID and ("Cast by " .. caster) or (caster .. " - " .. title), entries
 end
 
 function UI.ChooseTarget(header)
     local view = addon.View()
     local roster = view.roster
-    local entries = {}
-    local function add(target)
+    local casters = {}
+    for _, paladin in ipairs(roster.paladins) do
+        if view.demo or not addon.EditBlock(paladin) then
+            casters[#casters + 1] = paladin
+        end
+    end
+    if #casters == 0 then return addon.Print("No editable paladins.") end
+
+    local function casterEntry(paladin, target)
+        local row = view.assignments[paladin.id]
+        local current = row and row.overrides[target.id]
+        return {
+            text = paladin.name, icon = current and UI.Spell(current) or nil,
+            submenu = function()
+                return spellOptions(roster, paladin.id, "OVERRIDE", current, target.id)
+            end,
+        }
+    end
+
+    local function targetEntry(target)
         local overridden = false
         for _, paladin in ipairs(roster.paladins) do
             local row = view.assignments[paladin.id]
             if row and row.overrides[target.id] then overridden = true end
         end
-        entries[#entries + 1] = {
+        return {
             text = target.name, checked = overridden,
-            action = function() chooseCaster(header, roster, target) end,
+            submenu = function()
+                if #casters == 1 then return casterEntry(casters[1], target).submenu() end
+                local entries = {}
+                for _, paladin in ipairs(casters) do
+                    entries[#entries + 1] = casterEntry(paladin, target)
+                end
+                return "Casting paladin", entries
+            end,
         }
     end
+
+    local entries = {}
     for _, target in ipairs(roster.members) do
-        if target.class == header.class then add(target) end
+        if target.class == header.class then entries[#entries + 1] = targetEntry(target) end
     end
     if #entries == 0 then return end
     table.sort(entries, function(a, b) return a.text < b.text end)
-    UI.Menu(header, header.tip .. " overrides", entries)
+    UI.Menu(header, header.tip .. " overrides", entries, #casters == 1 and 1 or 2)
 end
 
 local function click(cell, mouse)
@@ -91,7 +95,7 @@ local function click(cell, mouse)
     if mouse == "RightButton" then
         commit(cell.roster, cell.caster, cell.key, nil)
     else
-        UI.ChooseSpell(cell, cell.roster, cell.caster, cell.key, cell.value)
+        UI.Menu(cell, spellOptions(cell.roster, cell.caster, cell.key, cell.value))
     end
 end
 

@@ -57,10 +57,11 @@ groups with more than eight paladins, and hover icons for details. Header
 numbers count players of that class; numbers on blessings indicate individual
 overrides. The highlighted row is yours.
 
-To override a class blessing for one player, click the class icon in the header,
-choose a target, choose the casting paladin (skipped if only one is editable),
-then select the blessing. Use **Clear assignment** in that same menu to remove
-only that player's override.
+To override a class blessing, click the class icon in the header. Hover or
+click a player to open an attached menu. If multiple paladins are editable,
+choose the caster in the middle column. The target stays highlighted while
+you choose a blessing. **Clear assignment** removes only that caster's
+override for the selected player.
 
 Use `/bpp demo` to preview a simulated raid. Exit Demo restores the current
 live roster. Closing the window also leaves demo mode so sync isn't left paused.
