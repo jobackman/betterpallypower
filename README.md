@@ -18,6 +18,10 @@ ln -s "$PWD" "/path/to/Interface/AddOns/BetterPallyPower"
 Restart the client, enable Better PallyPower, and run `/bpp`. A source checkout
 reports `dev`. Use `/reload` after Lua edits.
 
+Run `./scripts/unit.sh` with Lua 5.1 for fast checks without the game.
+These also run on branch pushes and pull requests. `/bpp debug` toggles
+saved diagnostic logging in game.
+
 ### Local UI simulator (Linux)
 
 Use the **Forever** Linux x86-64 archive from

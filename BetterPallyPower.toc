@@ -2,5 +2,6 @@
 ## Title: Better PallyPower
 ## Notes: Paladin blessing coordination for WoW Forever.
 ## Version: @project-version@
+## SavedVariables: BetterPallyPowerDB
 
 Core.lua

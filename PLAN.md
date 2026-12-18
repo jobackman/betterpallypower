@@ -6,7 +6,7 @@ blessings and auras, and each paladin should see what needs attention.
 
 **Current state:** The scaffold loads in Forever and `/bpp` reports its version.
 Local Forever simulation, GitHub Actions and BigWigs packaging are configured.
-Next: Phase 1.
+In progress: Phase 1.
 
 Keep this document current as work lands. Check off verified tasks, update the
 current state, and record decisions that change the scope or assumptions below.
@@ -41,12 +41,12 @@ simulator out of CI unless a suitable Forever image becomes available.
 ### Phase 1 — Foundation and demo data
 
 - [x] Load on Forever (interface 16001) and verify `/bpp` in game.
-- [ ] Add lifecycle handling, saved settings with defaults, and diagnostics.
+- [x] Add lifecycle handling, saved settings with defaults, and diagnostics.
 - [ ] Define class, blessing and aura identifiers. Discover known spells from
       the client and keep spell IDs separate from protocol indices.
 - [ ] Track party and raid membership, roles and leadership. Use GUIDs where
       available, full names for synchronization and unambiguous display names.
-- [ ] Add a Lua test runner and CI checks independent of release tags.
+- [x] Add a Lua test runner and CI checks independent of release tags.
 - [ ] Add `/bpp demo` to toggle a deterministic simulated 40-player raid.
       Include multiple paladins, surnames, individual overrides, conflicting
       assignments, missing and expiring buffs, and unavailable players.
