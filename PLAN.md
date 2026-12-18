@@ -7,8 +7,8 @@ blessings and auras, and each paladin should see what needs attention.
 **Current state:** The scaffold loads in Forever and `/bpp` reports its version.
 Local Forever simulation, GitHub Actions and BigWigs packaging are configured.
 Phase 1 implemented. Live spell discovery and demo roster display verified in
-Forever. Phase 2: receive-only observation implemented. Verify with a second
-PallyPower user before enabling any outgoing traffic.
+Forever. Phase 2: passive reception verified with another PallyPower user in a
+party. Next: guard against competing broadcasts before adding outgoing sync.
 
 Keep this document current as work lands. Check off verified tasks, update the
 current state, and record decisions that change the scope or assumptions below.
@@ -54,8 +54,9 @@ simulator out of CI unless a suitable Forever image becomes available.
       assignments, missing and expiring buffs, and unavailable players.
 
 **Live verification:** `/bpp spells` reported 13 known spells. `/bpp roster` in
-demo mode showed 40 players and four paladins. Still check a real party or raid
-with demo mode off, including roster changes while the demo is active.
+demo mode showed 40 players and four paladins. A live three-player party showed
+two paladins, surnames, roles and the party leader. Still check live roster
+changes while the demo is active.
 
 Demo mode must never broadcast,
 respond to requests, cast spells or persist simulated assignments. Exiting
@@ -74,10 +75,12 @@ restores the current live view, including roster changes made during the demo.
       self-echoes, avoid reply loops and resync after roster changes or reloads.
 - [ ] Prevent competing broadcasts if original PallyPower is also loaded.
 
-**Live verification pending:** Use `/bpp debug` and `/bpp sync` to observe a
-second PallyPower user with no outgoing traffic. Check `/bpp roster` if a sender
-is missing. Compare a class change, an aura and a player override.
-Then test separate players running different addons in both directions. Check
+**Live party verification:** `/bpp debug` showed FREEASSIGN, CLEAR, PASSIGN and
+ASSIGN accepted from the party leader. `/bpp sync` reported 27 accepted, 0
+ignored and displayed both paladins' class assignments and auras. Neither row
+had an individual override, so NASSIGN still needs a live check.
+
+**Pending:** Test separate players running different addons in both directions. Check
 join, reload, reassignment, individual overrides, clear and unauthorized edits.
 Repeat with two Better PallyPower clients.
 
