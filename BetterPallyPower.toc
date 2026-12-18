@@ -21,5 +21,6 @@ UI/Menu.lua
 UI/Assignments.lua
 UI/Manager.lua
 UI/Tracker.lua
+UI/BuffBar.lua
 UI/Minimap.lua
 Core.lua

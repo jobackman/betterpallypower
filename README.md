@@ -8,6 +8,7 @@ The assignment window supports live blessing and aura edits.
 | --- | --- |
 | `/bpp` | Toggle the assignment manager |
 | `/bpp minimap on`, `off` or `reset` | Show, hide or reset the minimap button |
+| `/bpp bar on`, `off` or `reset` | Show, hide or reposition the secure buff bar |
 | `/bpp tracker on`, `off`, `move` or `reset` | Toggle, move or reset the buff reminder overlay |
 | `/bpp help` | Show the version and commands |
 | `/bpp demo` | Toggle a temporary 40-player raid with four paladins |
@@ -74,6 +75,23 @@ override for the selected player.
 
 Use `/bpp demo` to preview a simulated raid. Exit Demo restores the current
 live roster. Closing the window also leaves demo mode so sync isn't left paused.
+
+### Buff bar (prototype)
+
+Use `/bpp bar on` or the minimap menu to enable the separate pre-pull
+casting bar. Drag the handle on the left to move it. Hover a button for
+the spell and target. Left-clicking a live button attempts a **real cast**.
+The bar is hidden in combat; demo icons are previews and cannot cast.
+
+- **Aura** activates your assigned aura.
+- **Class name** casts a known Greater Blessing on an available class member
+  when multiple players share the assignment. This can consume a reagent.
+- **Player name** casts a normal blessing. These buttons are used for solo
+  players, classes with individual overrides, and unknown Greater Blessings.
+
+The bar follows assignments, not reminder status. Gray icons have no cast
+action; hover for the reason. The tracker remains click-through. This
+prototype needs live verification of spell targeting and combat transitions.
 
 ### Pre-pull buff reminders
 

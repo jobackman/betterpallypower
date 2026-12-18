@@ -151,9 +151,12 @@ Restricted values must not produce Lua errors or false missing-buff warnings.
 
 - [x] Plan class casts for uniform assignments with a known Greater Blessing.
       Use individual normal blessings for singletons, overrides and fallback.
-- [ ] Prototype secure, user-triggered player and class buttons and keybindings.
-- [ ] Support normal blessings when Greater Blessings are unknown. Validate
-      spell and target selection against the live client.
+- [x] Add an opt-in secure pre-pull buff bar with player, class and aura
+      buttons, separate from the click-through reminders. Disable casting
+      in demo; use a secure visibility driver for combat.
+- [x] Check action selection, secure attributes and demo disarming locally.
+- [ ] Validate actual casting, targeting, button visibility and combat
+      lockdown in Forever before adding keybindings.
 - [ ] Add Buff Next only where secure targeting permits it. Provide explicit
       player buttons when dynamic selection isn't available.
 

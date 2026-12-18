@@ -45,6 +45,7 @@ local function options()
         { text = "Reset icon position", action = function() UI.MinimapCommand("reset") end },
         { text = "Hide minimap icon", action = function() UI.MinimapCommand("off") end },
         { text = "Toggle buff tracker", action = UI.ToggleTracker },
+        { text = "Toggle buff bar", action = function() UI.BarCommand("") end },
     })
 end
 
