@@ -108,6 +108,8 @@ and clear labels so the manager fits alongside the native UI.
       indicator. Show group size, paladin count and sync status.
 - [x] Display a matrix with paladins as rows, an aura column, nine class
       columns, personal highlight and individual override tooltips.
+- [x] Add a draggable minimap toggle with saved position, visibility and
+      a right-click menu for additional controls.
 - [ ] Add an aura selector and mark read-only assignments.
 - [ ] Click to select a blessing, right-click to clear, and open a class to
       manage individual overrides. Apply authorized edits without a Save step.
@@ -148,6 +150,7 @@ change protected attributes in combat or present a stale action as a new one.
 ### Phase 6 — Quality of life (0.5.0) and release readiness (1.0.0)
 
 - [ ] Add automatic assignment generation and reusable presets.
+- [ ] Expose tracker visibility shortcuts in the minimap menu as well.
 - [ ] Integrate native settings for visibility, layout, scale, refresh
       thresholds, permissions, casting preferences and diagnostics.
 - [ ] Evaluate optional seal and Righteous Fury tracking and localization.

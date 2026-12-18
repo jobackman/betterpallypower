@@ -39,6 +39,7 @@ events:SetScript("OnEvent", function(self, event, name, ...)
         self:RegisterEvent("PLAYER_ROLES_ASSIGNED")
         self:RegisterEvent("PLAYER_REGEN_ENABLED")
         addon.live.roster = addon.ScanRoster()
+        addon.UI.InitMinimap()
         addon.StartObserver(self)
         addon.live.spells = addon.ScanSpells()
         addon.UpdateTransport()
@@ -75,6 +76,8 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
     command = command:lower()
     if command == "" then
         addon.UI.Toggle()
+    elseif command == "minimap" then
+        addon.UI.MinimapCommand(args:lower())
     elseif command == "demo" then
         if addon.demo then
             addon.ExitDemo()
@@ -113,6 +116,6 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
         addon.settings.debug = not addon.settings.debug
         addon.Print(addon.settings.debug and "Debug on." or "Debug off.")
     else
-        addon.Print(addon.version .. " loaded. Commands: demo, roster, spells, sync, mode, refresh, assign, aura, override, free, debug")
+        addon.Print(addon.version .. " loaded. Commands: minimap, demo, roster, spells, sync, mode, refresh, assign, aura, override, free, debug")
     end
 end

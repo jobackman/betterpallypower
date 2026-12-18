@@ -1,5 +1,5 @@
 -- Run from the repository root with Lua 5.1. No simulator or client needed.
-local addon = { UI = { Refresh = function() end, Open = function() end } }
+local addon = { UI = { InitMinimap = function() end, Refresh = function() end, Open = function() end } }
 local count = 0
 
 local function test(name, run)

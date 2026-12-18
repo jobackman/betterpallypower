@@ -7,6 +7,7 @@ The assignment window currently displays assignments; edits use slash commands.
 | Command | Purpose |
 | --- | --- |
 | `/bpp` | Toggle the assignment manager |
+| `/bpp minimap on`, `off` or `reset` | Show, hide or reset the minimap button |
 | `/bpp help` | Show the version and commands |
 | `/bpp demo` | Toggle a temporary 40-player raid with four paladins |
 | `/bpp roster` | List live or demo members, roles and leadership in chat |
@@ -35,6 +36,9 @@ group changes, not a local preview.
 Blessings: wisdom, might, kings, salvation, light, sanctuary, sacrifice.
 Auras: devotion, retribution, concentration, shadow, frost, fire, sanctity.
 These are protocol names; assignment doesn't check spell availability or cast.
+
+Left-click the paladin minimap icon to toggle assignments, right-click for
+visibility options, or drag it around the map. Position and visibility are saved.
 
 The window uses Blizzard's portrait frame. Drag it to move, scroll through
 groups with more than eight paladins, and hover icons for details. Header
