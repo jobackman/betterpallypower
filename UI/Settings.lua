@@ -6,7 +6,7 @@ local defaults = {
     trackerEnabled = false, trackerSolo = true, trackerParty = true,
     trackerRaid = true, trackerBG = true, trackerLocked = true,
     trackerUp = false, trackerAssignments = true, trackerSettings = true,
-    trackerKeepIcons = false,
+    trackerKeepIcons = false, hideMinimap = false,
 }
 
 function UI.SyncSettings()
@@ -27,6 +27,7 @@ local function check(key, text, x, y)
             UI.SyncSettings()
             return addon.Print("Change the tracker out of combat.")
         end
+        if key == "hideMinimap" then return UI.MinimapCommand(self:GetChecked() and "off" or "on") end
         addon.settings[key] = self:GetChecked() == true
         UI.ApplyTrackerSettings()
     end)
@@ -75,6 +76,10 @@ function UI.InitSettings()
     check("trackerAssignments", "Assignments", 8, 318)
     check("trackerSettings", "Settings", 208, 318)
     check("trackerKeepIcons", "Keep shortcuts visible when all buffs are covered", 8, 350)
+    section("Minimap", 402)
+    check("hideMinimap", "Hide minimap icon", 8, 428)
+    local resetIcon = UI.Button(page, 134, "Reset icon", function() UI.MinimapCommand("reset") end)
+    resetIcon:SetPoint("TOPLEFT", 398, -430)
     page:SetScript("OnShow", UI.SyncSettings)
     category = Settings.RegisterCanvasLayoutCategory(page, "Better PallyPower")
     Settings.RegisterAddOnCategory(category)
@@ -83,5 +88,14 @@ end
 
 function UI.OpenSettings()
     if InCombatLockdown() then return addon.Print("Open settings out of combat.") end
+    UI.CloseMenu()
     Settings.OpenToCategory(category:GetID())
+end
+
+function UI.ToggleSettings()
+    if page:IsVisible() then
+        HideUIPanel(SettingsPanel)
+    else
+        UI.OpenSettings()
+    end
 end

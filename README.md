@@ -50,8 +50,8 @@ Auras: devotion, retribution, concentration, shadow, frost, fire.
 Sanctity is recognized in PallyPower messages but isn't selectable on Forever.
 Assigning a spell does not cast it.
 
-Left-click the paladin minimap icon to toggle assignments, right-click for
-visibility options, or drag it around the map. Position and visibility are saved.
+Left-click the paladin minimap icon to toggle assignments, right-click to
+toggle settings, or drag it around the map. Position and visibility are saved.
 
 Left-click a blessing or aura to select it, right-click to clear, or use the
 mouse wheel over a cell to cycle. **Live changes take effect immediately.**
@@ -78,8 +78,8 @@ live roster. Closing the window also leaves demo mode so sync isn't left paused.
 
 ### Interactive pre-pull tracker
 
-Open **Settings → AddOns → Better PallyPower** with `/bpp settings` or the
-minimap menu. Choose solo, party, raid and battleground visibility separately.
+Open **Settings → AddOns → Better PallyPower** with `/bpp settings`, the
+assignment window’s Settings button or a right-click on the minimap icon. Choose solo, party, raid and battleground visibility separately.
 Battlegrounds use their own rule instead of party/raid; demo uses raid.
 Unlock to reposition the tracker and lock again to resume casting.
 
@@ -88,7 +88,7 @@ at the bottom instead. Assignments and Settings shortcuts sit at the anchored
 end. Toggle either independently or keep them visible between reminders.
 All changes apply immediately and are saved.
 
-Enable with `/bpp tracker on` or the minimap menu. The former `/bpp bar`
+Enable with `/bpp tracker on` or the settings page. The former `/bpp bar`
 command now controls the same tracker. Each class with missing blessings
 or blessings due within two minutes gets one row. Hover for the class roster,
 assigned spell icons, individual exceptions (*), timers and next cast target.

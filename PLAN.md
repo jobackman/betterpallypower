@@ -109,7 +109,7 @@ and clear labels so the manager fits alongside the native UI.
 - [x] Display a matrix with paladins as rows, an aura column, nine class
       columns, personal highlight and individual override tooltips.
 - [x] Add a draggable minimap toggle with saved position, visibility and
-      a right-click menu for additional controls.
+      right-click access to the settings page.
 - [x] Add an aura selector and mark read-only assignments.
 - [x] Click to select, right-click to clear, and scroll to cycle assignments.
       Apply authorized edits without a Save step. Keep demo edits isolated.
@@ -165,7 +165,8 @@ change protected attributes in combat or present a stale action as a new one.
 ### Phase 6 — Quality of life (0.5.0) and release readiness (1.0.0)
 
 - [ ] Add automatic assignment generation and reusable presets.
-- [x] Expose a tracker visibility shortcut in the minimap menu.
+- [x] Open settings from the assignment footer and toggle them directly on
+      minimap right-click. Manage minimap visibility and reset from settings.
 - [x] Add native AddOns settings for solo, party, raid and battleground
       visibility, growth direction, locking and position reset.
 - [x] Add independent assignment and settings shortcuts at the anchored

@@ -21,9 +21,7 @@ test("buff reminders show a single interactive class list of actionable buffs", 
     assert(GameTooltip:IsOwned(first))
     first:GetScript("OnLeave")(first)
 
-    local minimap = BetterPallyPowerMinimapButton
-    minimap:Click("RightButton")
-    BetterPallyPowerMenu.buttons[5]:Click()
+    BetterPallyPowerSettings.checks.trackerEnabled:Click()
     assert(not tracker:IsShown() and not BetterPallyPowerDB.trackerEnabled)
     BetterPallyPowerFrame:Hide()
 end)

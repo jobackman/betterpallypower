@@ -322,10 +322,6 @@ function UI.InitTracker()
     if addon.settings.trackerEnabled then UI.ApplyTrackerSettings() end
 end
 
-function UI.ToggleTracker()
-    UI.TrackerCommand("")
-end
-
 function UI.TrackerCommand(arg)
     if InCombatLockdown() or suspended and enabled then
         return addon.Print("Change the tracker out of combat.")

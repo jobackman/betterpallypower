@@ -34,19 +34,8 @@ function UI.MinimapCommand(arg)
         return addon.Print("Usage: /bpp minimap on|off|reset")
     end
     button:SetShown(not db.hideMinimap)
+    UI.SyncSettings()
     if db.hideMinimap then addon.Print("Minimap icon hidden. Use /bpp minimap on to restore it.") end
-end
-
-local function options()
-    UI.Menu(button, "Better PallyPower", {
-        { text = "Toggle assignments", action = UI.Toggle },
-        { text = addon.demo and "Exit demo" or "Preview demo raid",
-            action = function() SlashCmdList.BETTERPALLYPOWER("demo") end },
-        { text = "Reset icon position", action = function() UI.MinimapCommand("reset") end },
-        { text = "Hide minimap icon", action = function() UI.MinimapCommand("off") end },
-        { text = "Toggle buff tracker", action = UI.ToggleTracker },
-        { text = "Settings", action = UI.OpenSettings },
-    })
 end
 
 function UI.InitMinimap()
@@ -70,13 +59,13 @@ function UI.InitMinimap()
     ring:SetSize(54, 54)
     ring:SetPoint("TOPLEFT", 0, 0)
     button.tip = "Better PallyPower"
-    button.detail = "Left-click: Toggle assignments\nRight-click: Options\nDrag to move"
+    button.detail = "Left-click: Toggle assignments\nRight-click: Toggle settings\nDrag to move"
     UI.Hover(button)
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     button:SetScript("OnClick", function(self, mouse)
         GameTooltip:Hide()
         if mouse == "RightButton" then
-            options()
+            UI.ToggleSettings()
         else
             UI.Toggle()
         end
