@@ -8,8 +8,6 @@ addon.classes = {
 addon.blessings = {
     "WISDOM", "MIGHT", "KINGS", "SALVATION", "LIGHT", "SANCTUARY", "SACRIFICE",
 }
-addon.classBlessings = {}
-for i = 1, 6 do addon.classBlessings[i] = addon.blessings[i] end
 addon.auras = {
     "DEVOTION", "RETRIBUTION", "CONCENTRATION", "SHADOW", "FROST", "FIRE", "SANCTITY",
 }
@@ -22,6 +20,7 @@ local ranks = {
     KINGS = { 20217 },
     SALVATION = { 1038 },
     LIGHT = { 19977, 19978, 19979 },
+    OATH_OF_LIGHT = { 1328548 }, -- Holy talent, not PLPWR blessing slot 5.
     SANCTUARY = { 20911, 20912, 20913, 20914 },
     SACRIFICE = { 6940, 20729 },
     GREATER_WISDOM = { 25894, 25918 },
@@ -64,6 +63,6 @@ function addon.PrintSpells(known)
         lines[#lines + 1] = ("%s (ID %d, rank %d)"):format(name, spell.id, spell.rank)
     end
     table.sort(lines)
-    addon.Print("Live spellbook - known blessings and auras: " .. #lines)
+    addon.Print("Live spellbook - known blessings, auras and oaths: " .. #lines)
     for _, line in ipairs(lines) do print(line) end
 end

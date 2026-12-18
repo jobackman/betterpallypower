@@ -6,6 +6,28 @@ local function valid(keys, value)
     end
 end
 
+-- Keep this list separate from the numbered PLPWR slots. The caster,
+-- not the recipient or the player managing the raid, must know Light.
+function addon.AssignmentChoices(key, id, targetID)
+    if key == "AURA" then return addon.auras end
+    local choices = { "WISDOM", "MIGHT", "KINGS" }
+    local live = addon.live
+    if not addon.demo then
+        local spells
+        if live.roster.player and live.roster.player.id == id then
+            spells = live.spells
+        else
+            spells = addon.ReportedBlessings(id)
+        end
+        local light = spells and (spells.LIGHT or spells.GREATER_LIGHT)
+        if light and light.rank > 0 then choices[#choices + 1] = "LIGHT" end
+    end
+    if key == "OVERRIDE" and targetID and targetID ~= id then
+        choices[#choices + 1] = "SACRIFICE"
+    end
+    return choices
+end
+
 -- Shared permission check for the matrix and slash commands. The actual
 -- edit always checks again because a menu can outlive a permission change.
 function addon.EditBlock(paladin)
@@ -30,8 +52,9 @@ function addon.Edit(paladinID, key, value, targetID)
     local pp = addon.Partner()
     local instance = addon.Channel() == "INSTANCE_CHAT"
 
-    local keys = key == "AURA" and addon.auras or addon.blessings
-    if value ~= nil and not valid(keys, value) then return false, "Unknown spell." end
+    if value ~= nil and not valid(addon.AssignmentChoices(key, paladinID, targetID), value) then
+        return false, "Spell unavailable for this assignment."
+    end
     if key == "OVERRIDE" then
         local target = roster.byID[targetID]
         if not target or not valid(addon.classes, target.class) then

@@ -11,7 +11,7 @@ The assignment window supports live blessing and aura edits.
 | `/bpp help` | Show the version and commands |
 | `/bpp demo` | Toggle a temporary 40-player raid with four paladins |
 | `/bpp roster` | List live or demo members, roles and leadership in chat |
-| `/bpp spells` | List known blessings and auras from your live spellbook |
+| `/bpp spells` | List known blessings, auras and oaths from your live spellbook |
 | `/bpp sync` | Show sync mode, BPP session counts and assignments |
 | `/bpp mode passive` | Observe incoming messages only; do not edit or send |
 | `/bpp mode auto` | Restore automatic coexistence or standalone mode (default) |
@@ -33,9 +33,15 @@ free assignment permission. Instance groups only honor self and free edits.
 Use `none` in place of a spell to clear it. While grouped, edits are real
 group changes, not a local preview.
 
-Blessings: wisdom, might, kings, salvation, light, sanctuary, sacrifice.
+Forever blessings: wisdom, might, kings. Light requires a known Blessing of
+Light or Greater Blessing of Light in the caster's spellbook, or a positive
+Light rank in their PallyPower report. Oath of Light is a separate Holy talent
+and does not unlock that assignment. Sacrifice is available only as an
+individual override on another player. Salvation and Sanctuary remain readable
+for compatibility but cannot be selected.
+
 Auras: devotion, retribution, concentration, shadow, frost, fire, sanctity.
-These are protocol names; assignment doesn't check spell availability or cast.
+Assigning a spell does not cast it.
 
 Left-click the paladin minimap icon to toggle assignments, right-click for
 visibility options, or drag it around the map. Position and visibility are saved.

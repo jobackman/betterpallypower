@@ -60,6 +60,11 @@ local function rowFor(paladin)
     return rows[id]
 end
 
+function addon.ReportedBlessings(id)
+    local peer = peers[id]
+    return peer and peer.blessings
+end
+
 local function isFree(paladin)
     if paladin.isPlayer then
         local pp = addon.Partner()

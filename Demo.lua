@@ -34,7 +34,7 @@ end
 function addon.NewDemo(now)
     local roster = demoRoster()
     local assignments = {}
-    local defaults = { "WISDOM", "KINGS", "SALVATION", "LIGHT" }
+    local defaults = { "WISDOM", "KINGS", "MIGHT" }
     for i, paladin in ipairs(roster.paladins) do
         local row = { aura = addon.auras[i], classes = {}, overrides = {} }
         for _, class in ipairs(addon.classes) do row.classes[class] = defaults[i] end
@@ -43,10 +43,12 @@ function addon.NewDemo(now)
 
     local mine = assignments[roster.player.id]
     mine.classes.WARRIOR, mine.classes.ROGUE, mine.classes.HUNTER = "MIGHT", "MIGHT", "MIGHT"
-    -- Two tanks need an exception; two paladins clash on mage Kings.
-    local salvation = assignments[roster.paladins[3].id]
+    -- Split Might and Wisdom between two casters. Leave the fourth row
+    -- open except for a deliberate Kings conflict on mages.
+    local third = assignments[roster.paladins[3].id]
+    third.classes.WARRIOR, third.classes.ROGUE, third.classes.HUNTER = "WISDOM", "WISDOM", "WISDOM"
     for _, member in ipairs(roster.members) do
-        if member.role == "TANK" then salvation.overrides[member.id] = "SANCTUARY" end
+        if member.role == "TANK" then third.overrides[member.id] = "SACRIFICE" end
     end
     assignments[roster.paladins[4].id].classes.MAGE = "KINGS"
 

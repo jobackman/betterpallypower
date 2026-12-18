@@ -91,6 +91,21 @@ test("spell discovery keeps highest known rank and separate greater spells", fun
     assert(addon.live.spells.GREATER_MIGHT.id == 25782)
 end)
 
+test("Forever choices distinguish Oath of Light from an actual blessing", function()
+    learned[1328548] = true
+    frame:fire("SPELLS_CHANGED")
+    assert(addon.live.spells.OATH_OF_LIGHT.id == 1328548)
+    local function available() return table.concat(addon.AssignmentChoices("ALL", "P1"), ",") end
+    assert(available() == "WISDOM,MIGHT,KINGS")
+    learned[19977] = true
+    frame:fire("SPELLS_CHANGED")
+    assert(available() == "WISDOM,MIGHT,KINGS,LIGHT")
+    learned[19977], learned[1328548] = nil, nil
+    frame:fire("SPELLS_CHANGED")
+    assert(available() == "WISDOM,MIGHT,KINGS")
+    assert(addon.blessings[4] == "SALVATION" and addon.blessings[6] == "SANCTUARY")
+end)
+
 test("solo, party and raid scans preserve names and don't duplicate the player", function()
     assert(addon.live.roster.kind == "solo")
     assert(addon.live.roster.player.display == "Lina")
@@ -134,7 +149,7 @@ test("demo covers nine classes, assignments, exceptions and buff states", functi
     assert(states.active and states.missing and states.expiring)
     assert(states.dead and states.offline and states.outOfRange)
     local rows = demo.assignments
-    assert(rows[roster.paladins[3].id].overrides[roster.members[5].id] == "SANCTUARY")
+    assert(rows[roster.paladins[3].id].overrides[roster.members[5].id] == "SACRIFICE")
     assert(rows[roster.paladins[2].id].classes.MAGE == rows[roster.paladins[4].id].classes.MAGE)
 end)
 

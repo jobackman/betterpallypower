@@ -56,6 +56,15 @@ test("observed snapshots merge, then incremental changes and overrides apply", f
     SlashCmdList.BETTERPALLYPOWER("sync")
 end)
 
+test("remote Light availability follows the caster SELF report", function()
+    local function options(id) return table.concat(addon.AssignmentChoices("WARRIOR", id), ",") end
+    receive("SELF 506010nn20nn@nnnnnnnnn")
+    assert(options("P2") == "WISDOM,MIGHT,KINGS,LIGHT")
+    assert(options("P1") == "WISDOM,MIGHT,KINGS")
+    receive("SELF 506010nnnnnn@nnnnnnnnn")
+    assert(options("P2") == "WISDOM,MIGHT,KINGS")
+end)
+
 test("leadership comes from roster only; instance groups suppress it", function()
     receive("PPLEADER Max Stone")
     receive("ASSIGN Lina Dawn 1 3")

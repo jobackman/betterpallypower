@@ -23,13 +23,6 @@ local function commit(roster, id, key, value, targetID)
     UI.Refresh()
 end
 
-local function choices(key, id, targetID)
-    if key == "AURA" then return addon.auras end
-    -- Sacrifice is an individual blessing and cannot target its caster.
-    if targetID and targetID ~= id then return addon.blessings end
-    return addon.classBlessings
-end
-
 function UI.ChooseSpell(owner, roster, id, key, current, targetID)
     local title = LOCALIZED_CLASS_NAMES_MALE[key] or "Aura"
     if targetID then title = roster.byID[targetID].name end
@@ -41,7 +34,7 @@ function UI.ChooseSpell(owner, roster, id, key, current, targetID)
             action = function() commit(roster, id, key, value, targetID) end,
         }
     end
-    for _, value in ipairs(choices(key, id, targetID)) do option(value) end
+    for _, value in ipairs(addon.AssignmentChoices(key, id, targetID)) do option(value) end
     option(nil)
     UI.Menu(owner, roster.byID[id].name .. " - " .. title, entries)
 end
@@ -105,7 +98,7 @@ end
 local function cycle(cell, delta)
     if cell.locked or delta == 0 then return end
     UI.CloseMenu()
-    local list = choices(cell.key, cell.caster)
+    local list = addon.AssignmentChoices(cell.key, cell.caster)
     local index = addon.Slot(list, cell.value) or 0
     local step = delta > 0 and -1 or 1
     if index == 0 and step == -1 then index = 1 end
