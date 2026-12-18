@@ -37,6 +37,10 @@ local ranks = {
     SANCTITY = { 20218 },
 }
 
+function addon.BaseSpellID(key)
+    return ranks[key] and ranks[key][1]
+end
+
 function addon.ScanSpells()
     local known = {}
     for key, ids in pairs(ranks) do

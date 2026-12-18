@@ -96,6 +96,10 @@ Repeat with two Better PallyPower clients.
 
 ### Phase 3 — Assignment manager (0.2.0)
 
+Use Blizzard's portrait window, standard buttons, fonts, class and spell
+artwork and tooltips. Keep the extra styling to spacing, restrained highlights
+and clear labels so the manager fits alongside the native UI.
+
 - [ ] Make `/bpp` open the manager. Add reusable UI components and a demo
       indicator. Show group size, paladin count and sync status.
 - [ ] Build a matrix with paladins as rows, an aura selector and one column
