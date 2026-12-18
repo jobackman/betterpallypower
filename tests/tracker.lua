@@ -26,7 +26,7 @@ test("buff reminders show a single interactive class list of actionable buffs", 
     BetterPallyPowerFrame:Hide()
 end)
 
-test("empty reminders hide unless idle shortcuts are requested", function()
+test("the tracker hides when no reminders remain", function()
     command("demo")
     command("tracker on")
     local tracker = BetterPallyPowerTracker
@@ -37,10 +37,6 @@ test("empty reminders hide unless idle shortcuts are requested", function()
     for _, cell in ipairs(mine.cells) do cell:Click("RightButton") end
     assert(not tracker:IsShown() and BetterPallyPowerDB.trackerEnabled)
 
-    BetterPallyPowerSettings.checks.trackerKeepIcons:Click()
-    assert(tracker:IsShown() and tracker.settings:IsShown() and tracker.assignments:IsShown())
-    BetterPallyPowerSettings.checks.trackerKeepIcons:Click()
-    assert(not tracker:IsShown())
     command("tracker off")
     BetterPallyPowerFrame:Hide()
 end)

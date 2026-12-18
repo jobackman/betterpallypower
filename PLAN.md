@@ -176,7 +176,7 @@ change protected attributes in combat or present a stale action as a new one.
 - [x] Add native AddOns settings for solo, party, raid and battleground
       visibility, growth direction and position reset.
 - [x] Add independent assignment and settings shortcuts at the anchored
-      edge of the tracker, optionally visible without reminders.
+      edge of the tracker, hidden when no reminders are due.
 - [x] Align unframed shortcuts with the class and spell columns, and accent
       reminder rows with class colors and warm missing counts.
 - [x] Space rows apart and reveal shortcuts and a dedicated center drag

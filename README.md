@@ -109,7 +109,7 @@ The colored stripe stays visible in both styles.
 
 The tracker grows downward by default. Choose **Grow upward** to anchor it
 at the bottom instead. Assignments and Settings shortcuts sit at the anchored
-end. Toggle either independently or keep them visible between reminders.
+end. Toggle either independently. The tracker hides when no reminders are due.
 All changes apply immediately and are saved.
 
 Adjust scale (60–150%), background opacity (relative to the default gradient)

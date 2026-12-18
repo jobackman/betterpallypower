@@ -1,12 +1,29 @@
 local command = SlashCmdList.BETTERPALLYPOWER
 
+-- Supply a real reminder independent of the current group or assignments.
+local function missingFury()
+    local known, restricted = C_SpellBook.IsSpellKnown, C_Secrets.ShouldAurasBeSecret
+    local getAura = C_UnitAuras.GetAuraDataByIndex
+    C_SpellBook.IsSpellKnown = function(id) return id == 25780 end
+    C_Secrets.ShouldAurasBeSecret = function() return false end
+    C_UnitAuras.GetAuraDataByIndex = function() end
+    A_Admin.FireEvent("SPELLS_CHANGED")
+    BetterPallyPowerSettings.checks.trackerFury:Click()
+    return function()
+        BetterPallyPowerSettings.checks.trackerFury:Click()
+        C_SpellBook.IsSpellKnown, C_Secrets.ShouldAurasBeSecret = known, restricted
+        C_UnitAuras.GetAuraDataByIndex = getAura
+        A_Admin.FireEvent("SPELLS_CHANGED")
+    end
+end
+
 test("native settings and tracker shortcuts control visibility, anchor and hover controls", function()
     command("settings")
     local page = BetterPallyPowerSettings
     local boxes = page.checks
     assert(page:IsVisible())
     boxes.trackerEnabled:Click()
-    boxes.trackerKeepIcons:Click()
+    local restore = missingFury()
     HideUIPanel(SettingsPanel)
     local tracker = BetterPallyPowerTracker
     local original = tracker.IsMouseOver
@@ -26,7 +43,7 @@ test("native settings and tracker shortcuts control visibility, anchor and hover
     assert(not tracker.settings:IsShown() and not tracker.assignments:IsShown())
     boxes.trackerSettings:Click()
     boxes.trackerAssignments:Click()
-    boxes.trackerKeepIcons:Click()
+    restore()
     HideUIPanel(SettingsPanel)
 
     command("demo")
@@ -90,7 +107,7 @@ test("battlegrounds have independent visibility regardless of roster type", func
     local instance, partySize = IsInInstance, GetNumSubgroupMembers
     local tracker = BetterPallyPowerTracker
     command("tracker on")
-    boxes.trackerKeepIcons:Click()
+    local restore = missingFury()
     boxes.trackerParty:Click()
     assert(not tracker:IsShown())
     IsInInstance = function() return true, "pvp" end
@@ -107,7 +124,7 @@ test("battlegrounds have independent visibility regardless of roster type", func
     assert(not tracker:IsShown())
     boxes.trackerSolo:Click()
     boxes.trackerBG:Click()
-    boxes.trackerKeepIcons:Click()
+    restore()
     command("tracker off")
     GetNumSubgroupMembers = partySize
     A_Admin.FireEvent("GROUP_ROSTER_UPDATE")

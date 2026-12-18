@@ -6,7 +6,7 @@ local defaults = {
     trackerEnabled = false, trackerSolo = true, trackerParty = true,
     trackerRaid = true, trackerBG = true,
     trackerUp = false, trackerClassColors = true, trackerAssignments = true, trackerSettings = true,
-    trackerFury = false, preferNormal = false, trackerKeepIcons = false, hideMinimap = false,
+    trackerFury = false, preferNormal = false, hideMinimap = false,
 }
 
 function UI.SyncSettings()
@@ -112,7 +112,7 @@ local function chooseSeal()
 end
 
 function UI.InitSettings()
-    addon.settings.trackerLocked = nil
+    addon.settings.trackerLocked, addon.settings.trackerKeepIcons = nil, nil
     for key, value in pairs(defaults) do
         if type(addon.settings[key]) ~= "boolean" then addon.settings[key] = value end
     end
@@ -148,18 +148,17 @@ function UI.InitSettings()
     section("Tracker shortcuts on hover", 286)
     check("trackerAssignments", "Assignments", 8, 309)
     check("trackerSettings", "Settings", 208, 309)
-    check("trackerKeepIcons", "Keep shortcuts visible when all buffs are covered", 8, 336)
-    section("Casting and assignments", 373)
-    check("preferNormal", "Prefer normal blessings on left-click", 8, 396)
-    check("free", "Allow non-leaders to edit my assignments", 8, 423)
-    UI.Label(page, "GameFontHighlight", "TOPLEFT", 12, -458, "Seal reminder")
+    section("Casting and assignments", 346)
+    check("preferNormal", "Prefer normal blessings on left-click", 8, 369)
+    check("free", "Allow non-leaders to edit my assignments", 8, 396)
+    UI.Label(page, "GameFontHighlight", "TOPLEFT", 12, -431, "Seal reminder")
     page.seal = UI.Button(page, 190, "Off", chooseSeal)
-    page.seal:SetPoint("TOPLEFT", 118, -453)
-    check("trackerFury", "Righteous Fury reminder", 323, 450)
-    section("Minimap", 491)
-    check("hideMinimap", "Hide minimap icon", 8, 514)
+    page.seal:SetPoint("TOPLEFT", 118, -426)
+    check("trackerFury", "Righteous Fury reminder", 323, 423)
+    section("Minimap", 464)
+    check("hideMinimap", "Hide minimap icon", 8, 487)
     local resetIcon = UI.Button(page, 134, "Reset icon", function() UI.MinimapCommand("reset") end)
-    resetIcon:SetPoint("TOPLEFT", 398, -516)
+    resetIcon:SetPoint("TOPLEFT", 398, -489)
     page:SetScript("OnShow", UI.SyncSettings)
     page:SetScript("OnHide", UI.CloseMenu)
     category = Settings.RegisterCanvasLayoutCategory(page, "Better PallyPower")

@@ -222,10 +222,9 @@ local function updateControls()
     if suspended or InCombatLockdown() then return end
     local hover = panel.dragging or panel:IsMouseOver() == true
     local db = addon.settings
-    local show = hover or (panel.empty and db.trackerKeepIcons)
     if panel.handle:IsShown() ~= hover then panel.handle:SetShown(hover) end
-    local assignments = show and db.trackerAssignments
-    local settings = show and db.trackerSettings
+    local assignments = hover and db.trackerAssignments
+    local settings = hover and db.trackerSettings
     if panel.assignments:IsShown() ~= assignments then panel.assignments:SetShown(assignments) end
     if panel.settings:IsShown() ~= settings then panel.settings:SetShown(settings) end
 end
@@ -253,7 +252,6 @@ local function refresh()
     place(panel.assignments, 5)
     place(panel.settings, width - panel.settings:GetWidth() - 3)
     offset = 28
-    panel.empty = #tasks == 0
     panel:SetHeight(offset + #tasks * rowHeight + math.max(0, #tasks - 1) * gap)
     for i, task in ipairs(tasks) do
         local row = panel.rows[i] or rowFrame()
@@ -263,8 +261,7 @@ local function refresh()
         draw(row, task, now, view, symbols)
     end
     for i = #tasks + 1, #panel.rows do retire(panel.rows[i]) end
-    local shortcuts = db.trackerAssignments or db.trackerSettings
-    panel:SetShown(not panel.empty or (shortcuts and db.trackerKeepIcons))
+    panel:SetShown(#tasks > 0)
     updateControls()
 end
 
