@@ -68,7 +68,7 @@ local function details(row)
         GameTooltip:AddLine("Target: " .. row.target, 1, 1, 1)
         for i, click in ipairs({"Left", "Right"}) do
             local id = row:GetAttribute("spell" .. i)
-            if id then GameTooltip:AddLine(click .. ": " .. C_Spell.GetSpellName(id), 1, .82, 0) end
+            if id then GameTooltip:AddLine(click .. ": " .. (C_Spell.GetSpellName(id) or row.label:GetText()), 1, .82, 0) end
         end
     end
     GameTooltip:Show()
@@ -190,7 +190,7 @@ local function draw(row, task, now, view, symbols)
         row.icon:SetTexture(icon)
         row.icon:SetTexCoord(.05, .95, .05, .95)
         row.label:SetText(name)
-        row.status:SetText("Switch aura")
+        row.status:SetText(task.personal and "Missing self buff" or "Switch aura")
     end
     row:Show()
     if GameTooltip:IsOwned(row) then details(row) end

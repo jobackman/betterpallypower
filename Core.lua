@@ -54,6 +54,7 @@ events:SetScript("OnEvent", function(self, event, name, ...)
         if addon.Observe(name, ...) then addon.UI.Refresh() end
     elseif event == "SPELLS_CHANGED" then
         addon.live.spells = addon.ScanSpells()
+        if addon.UI.SyncSettings then addon.UI.SyncSettings() end
         addon.UI.RefreshTracker()
     else
         if event == "UNIT_NAME_UPDATE" and name ~= "player"

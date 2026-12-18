@@ -11,10 +11,17 @@ local fallback = {
     SHADOW = 136192, FROST = 135865, FIRE = 135824, SANCTITY = 135934,
 }
 
+local personalNames = {
+    RIGHTEOUS_FURY = "Righteous Fury", SEAL_FURY = "Seal of Fury",
+    SEAL_COMMAND = "Seal of Command", SEAL_CRUSADER = "Seal of the Crusader",
+    SEAL_RIGHTEOUSNESS = "Seal of Righteousness", SEAL_LIGHT = "Seal of Light",
+    SEAL_WISDOM = "Seal of Wisdom", SEAL_JUSTICE = "Seal of Justice",
+}
+
 function UI.Spell(key)
     local id = addon.BaseSpellID(key)
     if not id then return nil, "Unassigned" end
-    local name = C_Spell.GetSpellName(id)
+    local name = C_Spell.GetSpellName(id) or personalNames[key]
     if not name then
         local short = key:sub(1, 1) .. key:sub(2):lower()
         if addon.Slot(addon.blessings, key) then
@@ -24,7 +31,7 @@ function UI.Spell(key)
             name = short .. (resistance and " Resistance Aura" or " Aura")
         end
     end
-    return C_Spell.GetSpellTexture(id) or fallback[key], name
+    return C_Spell.GetSpellTexture(id) or fallback[key] or 134400, name
 end
 
 function UI.Label(parent, font, point, x, y, text)

@@ -6,7 +6,7 @@ local defaults = {
     trackerEnabled = false, trackerSolo = true, trackerParty = true,
     trackerRaid = true, trackerBG = true,
     trackerUp = false, trackerClassColors = true, trackerAssignments = true, trackerSettings = true,
-    preferNormal = false, trackerKeepIcons = false, hideMinimap = false,
+    trackerFury = false, preferNormal = false, trackerKeepIcons = false, hideMinimap = false,
 }
 
 function UI.SyncSettings()
@@ -18,6 +18,13 @@ function UI.SyncSettings()
     local player = addon.live.roster.player
     page.checks.free:SetEnabled(player and player.class == "PALADIN" and not addon.demo
         and not addon.settings.passive or false)
+    local seal = addon.settings.trackerSeal
+    local known = addon.live.spells[seal]
+    page.seal:SetText(known and select(2, UI.Spell(seal)) or "Off")
+    local fury = page.checks.trackerFury
+    local learned = addon.live.spells.RIGHTEOUS_FURY ~= nil
+    fury:SetEnabled(learned)
+    fury.Text:SetText(learned and "Righteous Fury reminder" or "|cff999999Righteous Fury (not learned)|r")
     page.syncing = true
     for key, slider in pairs(page.sliders) do
         slider:SetValue(addon.settings[key])
@@ -82,6 +89,28 @@ local function section(title, y)
     line:SetColorTexture(.8, .65, .35, .35)
 end
 
+local function chooseSeal()
+    if InCombatLockdown() then return end
+    local entries = {}
+    local function option(key)
+        local icon, name = UI.Spell(key)
+        entries[#entries + 1] = {
+            text = key and name or "Off", icon = icon,
+            checked = key == addon.settings.trackerSeal,
+            action = function()
+                if InCombatLockdown() then return end
+                addon.settings.trackerSeal = key
+                UI.ApplyTrackerSettings()
+            end,
+        }
+    end
+    option()
+    for _, key in ipairs(addon.seals) do
+        if addon.live.spells[key] then option(key) end
+    end
+    UI.Menu(page.seal, "Seal reminder", entries)
+end
+
 function UI.InitSettings()
     addon.settings.trackerLocked = nil
     for key, value in pairs(defaults) do
@@ -123,11 +152,16 @@ function UI.InitSettings()
     section("Casting and assignments", 373)
     check("preferNormal", "Prefer normal blessings on left-click", 8, 396)
     check("free", "Allow non-leaders to edit my assignments", 8, 423)
-    section("Minimap", 484)
-    check("hideMinimap", "Hide minimap icon", 8, 507)
+    UI.Label(page, "GameFontHighlight", "TOPLEFT", 12, -458, "Seal reminder")
+    page.seal = UI.Button(page, 190, "Off", chooseSeal)
+    page.seal:SetPoint("TOPLEFT", 118, -453)
+    check("trackerFury", "Righteous Fury reminder", 323, 450)
+    section("Minimap", 491)
+    check("hideMinimap", "Hide minimap icon", 8, 514)
     local resetIcon = UI.Button(page, 134, "Reset icon", function() UI.MinimapCommand("reset") end)
-    resetIcon:SetPoint("TOPLEFT", 398, -509)
+    resetIcon:SetPoint("TOPLEFT", 398, -516)
     page:SetScript("OnShow", UI.SyncSettings)
+    page:SetScript("OnHide", UI.CloseMenu)
     category = Settings.RegisterCanvasLayoutCategory(page, "Better PallyPower")
     Settings.RegisterAddOnCategory(category)
     UI.SyncSettings()

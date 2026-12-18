@@ -18,7 +18,7 @@ end
 
 -- Read each unit once, even when tracking both its blessing and our own aura.
 -- A readable positive match is useful even if other auras are restricted.
-local function scan(member, blessing, aura, restricted)
+local function scan(member, blessing, aura, restricted, personal)
     local found, complete, uncertainAura = {}, false, false
     local getAura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
     if not getAura then return found, false, true end
@@ -37,8 +37,8 @@ local function scan(member, blessing, aura, restricted)
             if id == nil then unreadable = true end
         end
         local key = id and addon.BuffSpellKey(id)
-        if key and (key == blessing or key == aura) then
-            local match = key == blessing
+        if key and (key == blessing or key == aura or (personal and personal[key])) then
+            local match = key == blessing or (personal and personal[key])
             if key == aura then
                 local source = readable(data.sourceUnit)
                 local own = source and readable(UnitIsUnit(source, "player"))
@@ -103,8 +103,15 @@ function addon.TrackBuffs(view, now, cache)
     local result = { classes = {}, isPaladin = isPaladin, aura = row and row.aura }
     if not isPaladin then return result, view.demo and cache or {} end
 
-    local restricted
+    local restricted, personal
     if not view.demo then
+        local seal = addon.settings.trackerSeal
+        local spells = view.spells or {}
+        if seal and addon.Slot(addon.seals, seal) and spells[seal] then personal = { [seal] = true } end
+        if addon.settings.trackerFury and spells.RIGHTEOUS_FURY then
+            personal = personal or {}
+            personal.RIGHTEOUS_FURY = true
+        end
         if C_Secrets and C_Secrets.ShouldAurasBeSecret then
             restricted = readable(C_Secrets.ShouldAurasBeSecret()) ~= false
         else
@@ -122,14 +129,27 @@ function addon.TrackBuffs(view, now, cache)
             end
             local override = row and row.overrides[member.id] or nil
             local spell, aura = override or group.spell, member.id == player.id and result.aura
+            local selfBuffs = member.id == player.id and personal
             local blessingResult, auraResult
             if view.demo then
                 if spell then blessingResult = demoObservation(view.buffs[member.id], spell, "blessing", now) end
                 if aura then auraResult = demoObservation(view.auraBuff, aura, "aura", now) end
-            elseif spell or aura then
+            elseif spell or aura or selfBuffs then
                 local unavailable = addon.UnitUnavailable(member)
                 local found, complete, uncertainAura = {}, false, false
-                if not unavailable then found, complete, uncertainAura = scan(member, spell, aura, restricted) end
+                if not unavailable then
+                    found, complete, uncertainAura = scan(member, spell, aura, restricted, selfBuffs)
+                end
+                -- Short seals would always be due under the blessing threshold.
+                if selfBuffs and complete then
+                    for key in pairs(selfBuffs) do
+                        if not found[key] then
+                            result.personal = result.personal or {}
+                            table.insert(result.personal, key)
+                        end
+                    end
+                    if result.personal then table.sort(result.personal) end
+                end
                 local absence = unavailable or (complete and "missing" or "unknown")
                 local previous = cache[member.id] or {}
                 local function track(key, status)
@@ -159,7 +179,10 @@ end
 function addon.BuffReminders(snapshot)
     local tasks = {}
     if snapshot.auraBuff and snapshot.auraBuff.status == "missing" then
-        tasks[1] = { spell = snapshot.aura }
+        tasks[1] = { spell = snapshot.aura, order = 1 }
+    end
+    for _, key in ipairs(snapshot.personal or {}) do
+        tasks[#tasks + 1] = { spell = key, personal = true, order = #tasks + 1 }
     end
     for _, group in ipairs(snapshot.classes) do
         local missing, expiring = {}, {}
@@ -185,6 +208,7 @@ function addon.BuffReminders(snapshot)
         end
     end
     table.sort(tasks, function(a, b)
+        if not a.class and not b.class then return a.order < b.order end
         if not a.class or not b.class then return not a.class and b.class ~= nil end
         if (#a.missing > 0) ~= (#b.missing > 0) then return #a.missing > 0 end
         if #a.missing == 0 and a.nextExpiry ~= b.nextExpiry then return a.nextExpiry < b.nextExpiry end

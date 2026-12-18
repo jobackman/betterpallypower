@@ -92,6 +92,27 @@ test("restricted aura queries keep last-seen timers but never count unknown buff
     end)
 end)
 
+test("optional personal buffs require known spells and confirmed absence, even without assignments", function()
+    fixture(function(view, buffs, states, row, restrict)
+        view.assignments = {}
+        addon.settings.trackerSeal, addon.settings.trackerFury = "SEAL_FURY", true
+        local function tasks() return addon.BuffReminders(addon.TrackBuffs(view, 100, {})) end
+        assert(#tasks() == 0)
+        view.spells = { SEAL_FURY = { id = 1311656 }, RIGHTEOUS_FURY = { id = 25780 } }
+        assert(#tasks() == 2 and tasks()[2].spell == "SEAL_FURY")
+        buffs.player = { { spellId = 1311656, expirationTime = 110 } }
+        assert(#tasks() == 1 and tasks()[1].spell == "RIGHTEOUS_FURY")
+        restrict(true)
+        assert(#tasks() == 0)
+        restrict(false)
+        buffs.player[2] = { spellId = secret }
+        assert(#tasks() == 0)
+        buffs.player[2] = { spellId = 25780 }
+        assert(#tasks() == 0)
+        addon.settings.trackerSeal, addon.settings.trackerFury = nil, nil
+    end)
+end)
+
 test("tracker distinguishes offline, dead and confirmed out-of-range units", function()
     fixture(function(view, _, states, row)
         states.party1, states.party2, states.party3 = "offline", "dead", "outOfRange"

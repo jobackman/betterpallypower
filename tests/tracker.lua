@@ -53,7 +53,7 @@ test("live tracker binds both clicks, pauses in combat and disarms on demo or di
     C_Item.GetItemCount = function(id) if id == 21177 then return symbols end return count(id) end
     local known, restricted = C_SpellBook.IsSpellKnown, C_Secrets.ShouldAurasBeSecret
     local getAura = C_UnitAuras.GetAuraDataByIndex
-    C_SpellBook.IsSpellKnown = function(id) return id == 20217 or id == 25898 or id == 465 end
+    C_SpellBook.IsSpellKnown = function(id) return id == 20217 or id == 25898 or id == 465 or id == 25780 or id == 20166 end
     C_Secrets.ShouldAurasBeSecret = function() return false end
     C_UnitAuras.GetAuraDataByIndex = function() end
     A_Admin.FireEvent("SPELLS_CHANGED")
@@ -63,6 +63,21 @@ test("live tracker binds both clicks, pauses in combat and disarms on demo or di
     local rows = BetterPallyPowerTracker.rows
     assertEquals(465, rows[1]:GetAttribute("spell1"))
     assert(not rows[1]:GetAttribute("type2"))
+    command("settings")
+    local page = BetterPallyPowerSettings
+    page.checks.trackerFury:Click()
+    page.seal:Click()
+    assertEquals(2, #BetterPallyPowerMenu.entries)
+    assert(BetterPallyPowerMenu.entries[2].text ~= "Off")
+    BetterPallyPowerMenu.buttons[2]:Click()
+    assertEquals(25780, rows[2]:GetAttribute("spell1"))
+    assertEquals(20166, rows[3]:GetAttribute("spell1"))
+    assertEquals("player", rows[3]:GetAttribute("unit"))
+    assert(not rows[3]:GetAttribute("type2"))
+    page.seal:Click()
+    BetterPallyPowerMenu.buttons[1]:Click()
+    page.checks.trackerFury:Click()
+    HideUIPanel(SettingsPanel)
     local row = rows[2]
     assertEquals("player", row:GetAttribute("unit"))
     assertEquals("spell", row:GetAttribute("type1"))
