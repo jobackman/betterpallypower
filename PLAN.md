@@ -79,11 +79,16 @@ restores the current live view, including roster changes made during the demo.
 - [x] Prevent competing broadcasts if original PallyPower is also loaded.
 - [x] Coexistence: read PallyPower Forever's local assignments on demand and
       delegate manual edits and refreshes to it, including local solo edits.
+- [x] Support a saved passive-only override and automatic mode selection.
 
 **Live party verification:** `/bpp debug` showed FREEASSIGN, CLEAR, PASSIGN and
 ASSIGN accepted from the party leader. `/bpp sync` reported 27 accepted, 0
 ignored and displayed both paladins' class assignments and auras. Neither row
 had an individual override, so NASSIGN still needs a live check.
+
+**Coexistence verification:** The local simulator with the installed Forever
+port accepted BPP edits for a class row, aura and override. Check the original
+window in game, including solo edits, and read PP changes back via `/bpp sync`.
 
 **Pending:** Test separate players running different addons in both directions. Check
 join, reload, reassignment, individual overrides, clear and unauthorized edits.

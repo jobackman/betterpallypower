@@ -75,6 +75,18 @@ test("PP permissions, combat, demo and incompatible installations fail closed", 
     assert(not PallyPower_Assignments[other])
 end)
 
+test("passive is a persistent opt-out from both manual and automatic integration", function()
+    command("mode passive")
+    assert(BetterPallyPowerDB.passive and not addon.Partner())
+    command("aura devotion")
+    command("refresh")
+    command("free on")
+    assert(not PallyPower.opt.freeassign and PallyPower_AuraAssignments[player] == 0)
+    assert(#messages == 0)
+    command("mode auto")
+    assert(not BetterPallyPowerDB.passive and addon.Partner() == PallyPower)
+end)
+
 test("solo testing updates PP locally with no group sends", function()
     local previous = GetNumSubgroupMembers
     function GetNumSubgroupMembers() return 0 end

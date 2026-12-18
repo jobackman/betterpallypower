@@ -6,6 +6,7 @@ local peers = {}
 -- Check immediately before sending too: PallyPower may load after login.
 function addon.SendBlock()
     if addon.demo then return "demo mode" end
+    if addon.settings.passive then return "passive mode" end
     if C_AddOns.IsAddOnLoaded("PallyPower") then return "PallyPower loaded" end
     if not observed.listening then return "prefix not registered" end
     local roster = addon.live.roster
@@ -60,7 +61,11 @@ local function rowFor(paladin)
 end
 
 local function isFree(paladin)
-    if paladin.isPlayer then return addon.settings.free end
+    if paladin.isPlayer then
+        local pp = addon.Partner()
+        if pp then return pp.opt.freeassign end
+        return addon.settings.free
+    end
     local peer = peers[paladin.id]
     return peer and peer.free
 end

@@ -13,6 +13,13 @@ session=$(mktemp -d)
 trap 'rm -rf "$session"' EXIT
 mkdir -p "$session/AddOns" "$session/WTF"
 ln -s "$root" "$session/AddOns/BetterPallyPower"
+if [[ -n ${BPP_PALLYPOWER_DIR:-} ]]; then
+    if [[ ! -f "$BPP_PALLYPOWER_DIR/PallyPower_Camelot.toc" ]]; then
+        echo "BPP_PALLYPOWER_DIR must point to a PallyPower Forever addon folder." >&2
+        exit 1
+    fi
+    ln -s "$(realpath "$BPP_PALLYPOWER_DIR")" "$session/AddOns/PallyPower"
+fi
 
 args=(--addons-path "$session/AddOns" --session-wtf-path "$session/WTF"
       --no-saved-vars --class PALADIN --allow-ui-version-mismatch)

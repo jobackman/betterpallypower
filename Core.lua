@@ -28,6 +28,7 @@ events:SetScript("OnEvent", function(self, event, name, ...)
         local db = BetterPallyPowerDB
         db.debug = db.debug == true
         db.free = db.free == true
+        db.passive = db.passive == true
         addon.settings = db
     elseif event == "PLAYER_LOGIN" then
         self:RegisterEvent("PLAYER_LOGOUT")
@@ -77,6 +78,14 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
             print("Use /bpp roster to inspect or /bpp demo to exit.")
         end
         addon.UpdateTransport()
+    elseif command == "mode" then
+        local mode = args:lower()
+        if mode ~= "auto" and mode ~= "passive" then
+            return addon.Print("Usage: /bpp mode auto|passive")
+        end
+        addon.settings.passive = mode == "passive"
+        addon.UpdateTransport()
+        addon.PrintSync()
     elseif command == "assign" or command == "aura" or command == "override" or command == "free" then
         local _, message = addon.EditCommand(command, args)
         addon.Print(message)
@@ -94,6 +103,6 @@ SlashCmdList.BETTERPALLYPOWER = function(input)
         addon.settings.debug = not addon.settings.debug
         addon.Print(addon.settings.debug and "Debug on." or "Debug off.")
     else
-        addon.Print(addon.version .. " loaded. Commands: demo, roster, spells, sync, refresh, assign, aura, override, free, debug")
+        addon.Print(addon.version .. " loaded. Commands: demo, roster, spells, sync, mode, refresh, assign, aura, override, free, debug")
     end
 end

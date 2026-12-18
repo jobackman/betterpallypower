@@ -25,7 +25,7 @@ function addon.SaveForReload()
     local db, live = addon.settings, addon.live
     db.resume = nil
     local player = live.roster.player
-    if not player or live.roster.kind == "solo" or C_AddOns.IsAddOnLoaded("PallyPower") then return end
+    if db.passive or not player or live.roster.kind == "solo" or C_AddOns.IsAddOnLoaded("PallyPower") then return end
     local row = live.assignments[player.id]
     if row then
         db.resume = { time = GetServerTime(), player = player.id, group = groupKey(), row = row }

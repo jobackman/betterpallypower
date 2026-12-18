@@ -11,6 +11,8 @@ Graphical controls are not implemented yet.
 | `/bpp roster` | List live or demo members, roles and leadership in chat |
 | `/bpp spells` | List known blessings and auras from your live spellbook |
 | `/bpp sync` | Show sync mode, BPP session counts and assignments |
+| `/bpp mode passive` | Observe incoming messages only; do not edit or send |
+| `/bpp mode auto` | Restore automatic coexistence or standalone mode (default) |
 | `/bpp refresh` | Request fresh group state and advertise your own |
 | `/bpp assign warrior might` | Assign Might to warriors; use `all` for every class |
 | `/bpp aura devotion` | Assign Devotion Aura |
@@ -58,6 +60,10 @@ restore your previous selections afterwards. In a group, manual edits use
 PallyPower's normal sender (individual overrides are delayed by its timer).
 `/bpp free` changes the PallyPower profile, not BPP's standalone preference.
 `/bpp refresh` asks PallyPower to report and request state.
+
+**Passive:** `/bpp mode passive` persists across reloads. BPP shows only
+observed packets rather than reading or writing PallyPower's tables. This
+doesn't stop PallyPower itself. Use `/bpp mode auto` to return.
 
 **Standalone:** To test BPP's own sender, disable the original addon on your client only and reload.
 The other paladin should keep theirs enabled. Check `/bpp sync` for active
@@ -117,7 +123,18 @@ BPP_LUA='SlashCmdList.BETTERPALLYPOWER("demo")' ./scripts/screenshot.sh
 ```
 
 Each run uses a temporary addon directory linked to this checkout and a fresh
-WTF directory. Only BetterPallyPower and simulator/Blizzard dependencies load.
+WTF directory. Only BetterPallyPower and simulator/Blizzard dependencies load
+by default. To include a local Forever port and run the coexistence checks:
+
+```sh
+BPP_PALLYPOWER_DIR="/path/to/Interface/AddOns/PallyPower" ./scripts/test.sh
+```
+
+The same variable works for interactive sessions and screenshots. With the
+installed Forever port, the simulator logs a LibSharedMedia registration error
+for `UI-Tooltip-Background` during startup. The assignment tests can still run;
+verify the original UI and real delivery in game.
+
 Add simulator tests under `tests/`; they aren't loaded in game or packaged.
 
 The scripts allow UI build mismatches because Forever updates more frequently
