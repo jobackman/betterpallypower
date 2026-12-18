@@ -10,6 +10,7 @@ test("native settings and tracker shortcuts control visibility, anchor and locki
     HideUIPanel(SettingsPanel)
     local tracker = BetterPallyPowerTracker
     assert(tracker:IsShown() and tracker.assignments:IsShown() and tracker.settings:IsShown())
+    assert(tracker.settings:GetLeft() > tracker.assignments:GetRight() + 100)
     tracker.assignments:Click()
     assert(BetterPallyPowerFrame:IsShown())
     tracker.assignments:Click()

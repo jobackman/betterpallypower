@@ -171,6 +171,8 @@ change protected attributes in combat or present a stale action as a new one.
       visibility, growth direction, locking and position reset.
 - [x] Add independent assignment and settings shortcuts at the anchored
       edge of the tracker, optionally visible without reminders.
+- [x] Align unframed shortcuts with the class and spell columns, and accent
+      reminder rows with class colors and warm missing counts.
 - [ ] Extend settings with scale, refresh thresholds, permissions, casting
       preferences and diagnostics.
 - [ ] Evaluate optional seal and Righteous Fury tracking and localization.

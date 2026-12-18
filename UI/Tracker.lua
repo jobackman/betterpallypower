@@ -76,22 +76,33 @@ local function rowFrame()
     local row = CreateFrame("Button", nil, panel, "SecureActionButtonTemplate")
     row:SetSize(width, rowHeight)
     row:RegisterForClicks("LeftButtonDown", "LeftButtonUp", "RightButtonDown", "RightButtonUp")
-    UI.Fill(row, 0.02, 0.03, 0.04, 0.42)
+    UI.Fill(row, .015, .02, .03, .55)
+    row.tint = row:CreateTexture(nil, "BORDER")
+    row.tint:SetPoint("TOPLEFT")
+    row.tint:SetPoint("BOTTOMRIGHT", -44, 0)
+    row.tint:SetColorTexture(1, 1, 1)
+    row.tint:SetAlpha(.4)
+    row.accent = row:CreateTexture(nil, "ARTWORK")
+    row.accent:SetPoint("TOPLEFT", 0, -1)
+    row.accent:SetPoint("BOTTOMLEFT", 0, 1)
+    row.accent:SetWidth(2)
     local line = row:CreateTexture(nil, "BORDER")
     line:SetColorTexture(1, 1, 1, .13)
     line:SetPoint("BOTTOMLEFT")
     line:SetSize(width, 1)
     local highlight = row:CreateTexture(nil, "HIGHLIGHT")
-    highlight:SetAllPoints()
-    highlight:SetColorTexture(1, .77, .05, .22)
+    highlight:SetPoint("TOPLEFT", 35, 0)
+    highlight:SetPoint("BOTTOMRIGHT", -30, 0)
+    highlight:SetColorTexture(1, 1, 1)
+    highlight:SetGradient("HORIZONTAL", CreateColor(1, .75, .1, .28), CreateColor(1, .75, .1, 0))
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(30, 30)
-    row.icon:SetPoint("LEFT", 2, 0)
+    row.icon:SetPoint("LEFT", 4, 0)
     row.label = UI.Label(row, "GameFontNormal", "LEFT", 39, 7)
     row.status = UI.Label(row, "GameFontHighlightSmall", "LEFT", 39, -7)
     row.spell = row:CreateTexture(nil, "ARTWORK")
-    row.spell:SetSize(19, 19)
-    row.spell:SetPoint("RIGHT", -7, 0)
+    row.spell:SetSize(22, 22)
+    row.spell:SetPoint("RIGHT", -6, 0)
     row:SetScript("OnEnter", details)
     row:SetScript("OnLeave", function(self)
         if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
@@ -136,6 +147,13 @@ local function draw(row, task, now, view, symbols)
     row.reason = configure(row, task, view)
     if row.reason then bind(row, nil, nil, nil) end
     local icon, name = UI.Spell(task.spell)
+    local color = task.class and RAID_CLASS_COLORS[task.class] or RAID_CLASS_COLORS.PALADIN
+    if row.color ~= color then
+        row.color = color
+        row.accent:SetColorTexture(color.r, color.g, color.b, .95)
+        row.tint:SetGradient("HORIZONTAL", CreateColor(color.r, color.g, color.b, .5),
+            CreateColor(color.r, color.g, color.b, 0))
+    end
     row.spell:SetShown(task.class ~= nil)
     if task.class then
         row.icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
@@ -143,7 +161,7 @@ local function draw(row, task, now, view, symbols)
         row.label:SetText(LOCALIZED_CLASS_NAMES_MALE[task.class] .. (row.depleted and "  |cffff9977No symbols|r" or ""))
         row.spell:SetTexture(icon)
         local status = {}
-        if #task.missing > 0 then status[1] = #task.missing .. " missing" end
+        if #task.missing > 0 then status[1] = "|cffffb695" .. #task.missing .. " missing|r" end
         if task.nextExpiry then status[#status + 1] = "Due " .. timeLeft(task.nextExpiry, now) end
         row.status:SetText(table.concat(status, "  ·  "))
     else
@@ -204,9 +222,9 @@ local function refresh()
     panel.settings:SetShown(db.trackerSettings)
     local shortcuts = db.trackerAssignments or db.trackerSettings
     if shortcuts then
-        place(panel.assignments, 0)
-        place(panel.settings, db.trackerAssignments and 25 or 0)
-        offset = offset + 26
+        place(panel.assignments, 5)
+        place(panel.settings, width - panel.settings:GetWidth() - 3)
+        offset = offset + 28
     end
     panel:SetHeight(math.max(1, #tasks * rowHeight + offset))
     for i, task in ipairs(tasks) do
@@ -222,11 +240,10 @@ end
 
 local function shortcut(title, action)
     local button = CreateFrame("Button", nil, panel)
-    button:SetSize(23, 23)
-    UI.Fill(button, .04, .04, .04, .65)
+    button:SetSize(26, 26)
     button.icon = button:CreateTexture(nil, "ARTWORK")
-    button.icon:SetPoint("TOPLEFT", 1, -1)
-    button.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+    button.icon:SetPoint("CENTER")
+    button.icon:SetSize(21, 21)
     button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     button.tip = title
     UI.Hover(button)
@@ -252,7 +269,10 @@ local function create()
     panel.assignments = shortcut("Assignments", UI.Toggle)
     panel.assignments.icon:SetTexture(626003)
     panel.settings = shortcut("Settings", UI.OpenSettings)
-    panel.settings.icon:SetAtlas("common-dropdown-a-button-settings-shadowless")
+    -- The unframed gear occupies only the center half of the atlas.
+    panel.settings.icon:SetAtlas("GM-icon-settings")
+    panel.settings.icon:SetSize(42, 42)
+    panel.settings.icon:SetVertexColor(1, .82, .32)
 
     local handle = CreateFrame("Button", nil, panel)
     panel.handle = handle
