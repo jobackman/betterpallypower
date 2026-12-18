@@ -88,14 +88,18 @@ local function rowFrame()
     row.tint:SetTexture(rowTexture)
     row.tint:SetAlpha(.4)
     row.accent = row:CreateTexture(nil, "ARTWORK")
-    row.accent:SetPoint("TOPLEFT", 0, -6)
-    row.accent:SetPoint("BOTTOMLEFT", 0, 6)
-    row.accent:SetWidth(2)
-    local highlight = row:CreateTexture(nil, "HIGHLIGHT")
-    highlight:SetPoint("TOPLEFT", 35, 0)
-    highlight:SetPoint("BOTTOMRIGHT", -30, 0)
-    highlight:SetColorTexture(1, 1, 1)
-    highlight:SetGradient("HORIZONTAL", CreateColor(1, .75, .1, .28), CreateColor(1, .75, .1, 0))
+    -- Sample only the left edge, preserving the row's corner radius.
+    local stripe = 2
+    row.accent:SetPoint("LEFT")
+    row.accent:SetSize(stripe, rowHeight)
+    row.accent:SetTexture(rowTexture)
+    row.accent:SetTexCoord(0, stripe / width, 0, 1)
+    -- Keep the glow above the tint but behind the icons and text.
+    local highlight = row:CreateTexture(nil, "BORDER", nil, 1)
+    highlight:SetAllPoints()
+    highlight:SetTexture(rowTexture)
+    highlight:SetGradient("HORIZONTAL", CreateColor(1, .75, .1, .28), CreateColor(1, .75, .1, .12))
+    highlight:Hide()
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(30, 30)
     row.icon:SetPoint("LEFT", 4, 0)
@@ -104,10 +108,16 @@ local function rowFrame()
     row.spell = row:CreateTexture(nil, "ARTWORK")
     row.spell:SetSize(22, 22)
     row.spell:SetPoint("RIGHT", -6, 0)
-    row:SetScript("OnEnter", details)
-    row:SetScript("OnLeave", function(self)
-        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    row:SetScript("OnEnter", function(self)
+        highlight:Show()
+        details(self)
     end)
+    local function clearHover(self)
+        highlight:Hide()
+        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end
+    row:SetScript("OnLeave", clearHover)
+    row:SetScript("OnHide", clearHover)
     return row
 end
 
@@ -150,7 +160,7 @@ local function draw(row, task, now, view, symbols)
     local color = task.class and RAID_CLASS_COLORS[task.class] or RAID_CLASS_COLORS.PALADIN
     if row.color ~= color then
         row.color = color
-        row.accent:SetColorTexture(color.r, color.g, color.b, .95)
+        row.accent:SetVertexColor(color.r, color.g, color.b, .95)
         row.tint:SetGradient("HORIZONTAL", CreateColor(color.r, color.g, color.b, .5),
             CreateColor(color.r, color.g, color.b, 0))
     end
