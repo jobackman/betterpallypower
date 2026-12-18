@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: Better PallyPower
+## Notes: Paladin blessing coordination for WoW Forever.
+## Version: @project-version@
+
+Core.lua
