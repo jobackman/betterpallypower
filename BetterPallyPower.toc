@@ -16,6 +16,7 @@ Communication/Observer.lua
 Communication/Transport.lua
 Communication/Coexist.lua
 Communication/Edits.lua
+AutoAssign.lua
 UI/Components.lua
 UI/Menu.lua
 UI/Assignments.lua

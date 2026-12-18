@@ -164,7 +164,10 @@ change protected attributes in combat or present a stale action as a new one.
 
 ### Phase 6 — Quality of life (0.5.0) and release readiness (1.0.0)
 
-- [ ] Add automatic assignment generation and reusable presets.
+- [x] Plan class priorities and subgroup auras using distinct known spells,
+      preserving locked rows, overrides and absent classes.
+- [ ] Preview and apply automatic assignments.
+- [ ] Add reusable presets.
 - [x] Open settings from the assignment footer and toggle them directly on
       minimap right-click. Manage minimap visibility and reset from settings.
 - [x] Add native AddOns settings for solo, party, raid and battleground

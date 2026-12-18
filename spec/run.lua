@@ -37,6 +37,7 @@ loadModule("Communication/Observer.lua")
 loadModule("Communication/Transport.lua")
 loadModule("Communication/Coexist.lua")
 loadModule("Communication/Edits.lua")
+loadModule("AutoAssign.lua")
 loadModule("Core.lua")
 
 local timers = {}
@@ -177,6 +178,7 @@ test("demo is disposable and hides, but never replaces, live updates", function(
 end)
 
 assert(loadfile("spec/assignments.lua"))(addon, test)
+assert(loadfile("spec/autoassign.lua"))(addon, test)
 assert(loadfile("spec/buffs.lua"))(addon, test, secret)
 assert(loadfile("spec/casting.lua"))(addon, test)
 assert(loadfile("spec/protocol.lua"))(addon, test)
