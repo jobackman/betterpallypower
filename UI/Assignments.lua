@@ -3,7 +3,12 @@ local UI = addon.UI
 
 -- Demo interactions never enter the live edit or transport code. A menu
 -- opened before a roster or demo change must not act on a different group.
-local function commit(roster, id, key, value, targetID)
+local function commit(roster, id, key, value, targetID, plan)
+    if plan then
+        local ok, reason = addon.EditAutoDraft(plan, id, key, value)
+        if not ok then addon.Print(reason) end
+        return UI.Refresh()
+    end
     local view = addon.View()
     if view.roster ~= roster then
         return addon.Print("Roster changed. Select the assignment again.")
@@ -33,7 +38,7 @@ local function commit(roster, id, key, value, targetID)
     UI.Refresh()
 end
 
-local function spellOptions(roster, id, key, current, targetID)
+local function spellOptions(roster, id, key, current, targetID, plan)
     local title = LOCALIZED_CLASS_NAMES_MALE[key] or "Aura"
     local entries = {}
     local function option(value)
@@ -41,7 +46,7 @@ local function spellOptions(roster, id, key, current, targetID)
         entries[#entries + 1] = {
             icon = texture, text = value and name or "Clear assignment", checked = current == value,
             disabled = value == nil and current == nil,
-            action = function() commit(roster, id, key, value, targetID) end,
+            action = function() commit(roster, id, key, value, targetID, plan) end,
         }
     end
     for _, value in ipairs(addon.AssignmentChoices(key, id, targetID)) do option(value) end
@@ -104,9 +109,9 @@ local function click(cell, mouse)
     if cell.locked then return end
     UI.CloseMenu()
     if mouse == "RightButton" then
-        commit(cell.roster, cell.caster, cell.key, nil)
+        commit(cell.roster, cell.caster, cell.key, nil, nil, cell.plan)
     else
-        UI.Menu(cell, spellOptions(cell.roster, cell.caster, cell.key, cell.value))
+        UI.Menu(cell, spellOptions(cell.roster, cell.caster, cell.key, cell.value, nil, cell.plan))
     end
 end
 
@@ -118,7 +123,7 @@ local function cycle(cell, delta)
     local step = delta > 0 and -1 or 1
     if index == 0 and step == -1 then index = 1 end
     local nextValue = list[(index - 1 + step) % #list + 1]
-    commit(cell.roster, cell.caster, cell.key, nextValue)
+    commit(cell.roster, cell.caster, cell.key, nextValue, nil, cell.plan)
 end
 
 function UI.AssignmentCell(row, x, key)

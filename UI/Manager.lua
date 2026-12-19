@@ -42,8 +42,10 @@ end
 local function spellCell(cell, key, detail)
     local row = cell:GetParent()
     cell.caster, cell.roster = row.caster, row.roster
-    cell.value, cell.locked = key, panel.plan or row.locked
-    local changes = panel.plan and panel.plan.changes[row.caster]
+    local plan = panel.plan
+    cell.value, cell.plan = key, plan
+    cell.locked = row.locked or (plan and (plan.applying or not plan.capabilities[row.caster]))
+    local changes = plan and plan.changes[row.caster]
     local change = changes and changes[cell.key]
     if change then
         local _, old = UI.Spell(change.old)
@@ -57,11 +59,14 @@ local function spellCell(cell, key, detail)
         end
     end
     if cell.proposal then cell.proposal:SetShown(change ~= nil) end
-    if panel.plan then
-        detail = detail .. "\nAuto Assign preview"
-    elseif row.locked then
+    if row.locked then
         detail = detail .. "\n\n|cffaaaaaaRead only: " .. row.locked .. "|r"
+    elseif plan and plan.applying then
+        detail = detail .. "\nAuto Assign is applying"
+    elseif cell.locked then
+        detail = detail .. "\nRead only in this draft"
     else
+        if plan then detail = detail .. "\nAuto Assign draft — changes wait for Apply" end
         detail = detail .. "\n\n|cffffd100Click to choose" ..
             (key and "  •  Right-click to clear" or "") .. "\nScroll to cycle|r"
     end
@@ -177,6 +182,7 @@ local function refresh(frame)
     local plan = frame.plan
     if plan and (plan.roster ~= view.roster or plan.demo ~= view.demo) then
         addon.Print(("Auto Assign stopped: roster changed (%d applied)."):format(plan.done))
+        UI.CloseMenu()
         frame.plan, plan = nil, nil
     end
     if plan then view = plan end
@@ -193,7 +199,7 @@ local function refresh(frame)
     local mode = view.demo and "Demo raid" or addon.Partner() and "PallyPower"
         or addon.LocalOnly() and "Local only" or addon.SendBlock() and "Receive only" or "Group sync"
     if plan then
-        mode = (view.demo and "Demo" or "Auto Assign") .. (plan.applying and " — Applying" or " — Preview")
+        mode = (view.demo and "Demo" or "Auto Assign") .. (plan.applying and " — Applying" or " — Edit Draft")
     end
     frame.mode:SetText(mode)
     frame.auto:SetShown(not settings and not plan)
@@ -248,16 +254,18 @@ local function refresh(frame)
         status = status .. ("   |   Rows %d-%d/%d"):format(frame.offset + 1, frame.offset + visible, count)
     end
     if plan then
-        frame.apply:SetEnabled(not plan.applying)
+        frame.apply:SetEnabled(not plan.applying and #plan.edits > 0)
         frame.cancel:SetText(plan.applying and "Stop" or "Cancel")
         frame.apply:SetText(plan.applying and ("%d / %d"):format(plan.done, #plan.edits) or "Apply")
-        status = ("%d changes in gold  •  X = clear"):format(#plan.edits)
+        status = #plan.edits == 0 and "No changes to apply"
+            or ("%d changes in gold  •  X = clear"):format(#plan.edits)
         if plan.missing > 0 then status = status .. ("  •  %d missing reports"):format(plan.missing) end
     end
     frame.info:SetText(status)
 end
 
 local function cancel(frame)
+    UI.CloseMenu()
     local plan = frame.plan
     frame.plan = nil
     if plan and plan.applying then
@@ -362,11 +370,15 @@ local function create()
     UI.Hover(frame.auto)
     frame.cancel = UI.Button(frame, 100, "Cancel", function() cancel(frame); refresh(frame) end)
     frame.cancel:SetPoint("BOTTOMRIGHT", -11, 8)
-    frame.apply = UI.Button(frame, 100, "Apply", function() apply(frame, frame.plan) end)
+    frame.apply = UI.Button(frame, 100, "Apply", function()
+        local plan = frame.plan
+        if not plan or plan.applying or #plan.edits == 0 then return end
+        UI.CloseMenu()
+        apply(frame, plan)
+    end)
     frame.apply:SetPoint("RIGHT", frame.cancel, "LEFT", -5, 0)
     frame:HookScript("OnHide", function()
         cancel(frame)
-        UI.CloseMenu()
         addon.ExitDemo()
     end)
     frame:EnableMouseWheel(true)

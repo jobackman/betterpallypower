@@ -13,7 +13,7 @@ Better PallyPower is a **WoW Forever** addon for coordinating paladin blessings 
 - **Edit the grid.** Click a blessing or aura cell to choose a spell, right-click to clear it, or scroll over it to cycle choices. Your own row is highlighted. Live edits take effect immediately but don't cast anything.
 - **Make an exception.** Click a class icon in the header, select a player, and choose a blessing for that player instead of the class default. If more than one paladin's row is editable, choose the caster first.
 - **Spot overlaps and gaps.** Hover warning badges for duplicate blessings, matching auras within a party or raid subgroup, and players without blessing assignments. Warnings describe the plan, not active buffs.
-- **Preview a plan.** In a group, click **Refresh** to request spell reports, then **Auto Assign** to propose blessings by class and spread auras within each subgroup. It preserves individual overrides and read-only rows. Gold outlines mark changes and a red X marks a clear. Nothing changes until you click **Apply**.
+- **Preview and edit a plan.** In a group, click **Refresh** to request spell reports, then **Auto Assign** to propose blessings by class and spread auras within each subgroup. Click or scroll a blessing or aura cell to adjust the draft, or right-click to clear it. Gold outlines mark changes and a red X marks a clear. **Apply** commits the draft; **Cancel** discards it. Individual overrides and read-only rows stay untouched.
 
 You can edit your own row or another paladin's row when group permissions allow it. Turn on **Free Assignment** to let non-leaders edit yours. If PallyPower Forever is also enabled on your client, it remains in charge of sync and permissions.
 

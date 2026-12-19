@@ -266,7 +266,17 @@ test("auto edits use reports, respect throttling and stop on stale previews or c
     assert(addon.ApplyAutoStep(incomplete) == nil and #sent == 0)
     local plan = assert(addon.AutoPreview())
     assert(plan.assignments.P3.classes.PALADIN == "KINGS" and plan.assignments.P3.aura == "CONCENTRATION")
-    assert(#sent == 0 and not addon.live.assignments.P3.aura)
+    local count = #plan.edits
+    local edits = {}
+    for i, edit in ipairs(plan.edits) do edits[i] = edit end
+    for _, edit in ipairs(edits) do
+        assert(addon.EditAutoDraft(plan, edit.id, edit.key, edit.old))
+    end
+    assert(#plan.edits == 0 and not next(plan.changes))
+    for _, edit in ipairs(edits) do
+        assert(addon.EditAutoDraft(plan, edit.id, edit.key, edit.value))
+    end
+    assert(#plan.edits == count and #sent == 0 and not addon.live.assignments.P3.aura)
     combat = true
     assert(addon.ApplyAutoStep(plan) == nil and #sent == 0)
     combat = false
@@ -274,6 +284,7 @@ test("auto edits use reports, respect throttling and stop on stale previews or c
     assert(addon.ApplyAutoStep(plan) == false and #sent == 1)
     incoming("FREEASSIGN NO")
     advance(.3)
+    assert(not addon.EditAutoDraft(plan, "P3", "AURA", nil))
     assert(addon.ApplyAutoStep(plan) == nil and #sent == 1)
     incoming("FREEASSIGN YES")
     plan = assert(addon.AutoPreview())

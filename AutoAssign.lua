@@ -51,6 +51,35 @@ local function set(row, key, value)
     if key == "AURA" then row.aura = value else row.classes[key] = value end
 end
 
+-- Keep the draft and its net changes against the live baseline in sync.
+local function stage(plan, id, key, value)
+    local before = plan.before[id]
+    local old = before.classes[key]
+    if key == "AURA" then old = before.aura end
+    local changes = plan.changes[id]
+    local edit = changes and changes[key]
+    if value == old then
+        if edit then
+            for i, pending in ipairs(plan.edits) do
+                if pending == edit then
+                    table.remove(plan.edits, i)
+                    break
+                end
+            end
+            changes[key] = nil
+            if not next(changes) then plan.changes[id] = nil end
+        end
+    elseif edit then
+        edit.value = value
+    else
+        edit = { id = id, key = key, value = value, old = old }
+        plan.edits[#plan.edits + 1] = edit
+        plan.changes[id] = changes or {}
+        plan.changes[id][key] = edit
+    end
+    set(plan.assignments[id], key, value)
+end
+
 -- Capabilities are separate for each report type: an ASELF without a SELF
 -- never gives us permission to guess a paladin's blessings (or vice versa).
 function addon.PlanAssignments(view, capabilities)
@@ -122,13 +151,7 @@ function addon.PlanAssignments(view, capabilities)
         local picks = match(spells, candidates)
         for _, c in ipairs(candidates) do
             local value = picks[c]
-            if value ~= c.current then
-                local edit = { id = c.id, key = key, value = value, old = c.current }
-                plan.edits[#plan.edits + 1] = edit
-                plan.changes[c.id] = plan.changes[c.id] or {}
-                plan.changes[c.id][key] = edit
-                set(plan.assignments[c.id], key, value)
-            end
+            if value ~= c.current then stage(plan, c.id, key, value) end
         end
     end
 
@@ -211,6 +234,19 @@ local function current(plan, view)
         if before.aura ~= row.aura or not equal(before.classes, row.classes or {})
             or not equal(before.overrides, row.overrides or {}) then return false end
     end
+    return true
+end
+
+function addon.EditAutoDraft(plan, id, key, value)
+    if plan.applying then return nil, "Auto Assign is already applying." end
+    if InCombatLockdown() then return nil, "Auto Assign is unavailable in combat." end
+    if not current(plan, addon.View()) then return nil, "Group or assignments changed. Preview again." end
+    if not plan.capabilities[id] then return nil, "That paladin is read only in this draft." end
+    if key ~= "AURA" and not addon.Slot(addon.classes, key) then return nil, "Unknown class." end
+    if value and not addon.Slot(addon.AssignmentChoices(key, id), value) then
+        return nil, "Spell unavailable for this assignment."
+    end
+    stage(plan, id, key, value)
     return true
 end
 

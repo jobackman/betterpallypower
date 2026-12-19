@@ -1,6 +1,6 @@
 local command = SlashCmdList.BETTERPALLYPOWER
 
-test("Auto Assign previews changes without editing; cancel and apply stay in demo", function()
+test("Auto Assign drafts support clear, scroll and selection; cancel and apply stay in demo", function()
     command("demo")
     local frame = BetterPallyPowerFrame
     local cell = frame.rows[1].cells[8]
@@ -9,14 +9,30 @@ test("Auto Assign previews changes without editing; cancel and apply stay in dem
     assert(frame.plan and frame.apply:IsShown() and frame.cancel:IsShown())
     assertEquals("WISDOM", cell.value)
     assert(cell.proposal:IsShown() and not frame.headers[8].warning:IsShown())
+    local count = #frame.plan.edits
     cell:Click("RightButton")
+    assert(not cell.value and not cell.proposal:IsShown())
+    assertEquals(count - 1, #frame.plan.edits)
+    cell:GetScript("OnMouseWheel")(cell, -1)
     assertEquals("WISDOM", cell.value)
+    assertEquals(count, #frame.plan.edits)
+    cell:Click("LeftButton")
+    BetterPallyPowerMenu.buttons[3]:Click()
+    assertEquals("KINGS", cell.value)
+    assertEquals(count, #frame.plan.edits)
     frame.cancel:Click()
     assert(not frame.plan and not cell.value and not cell.proposal:IsShown())
+
     frame.auto:Click()
+    cell:Click("LeftButton")
+    BetterPallyPowerMenu.buttons[3]:Click()
+    local warrior = frame.rows[1].cells[1]
+    warrior:Click("RightButton")
+    assert(not warrior.value and warrior.proposal:IsShown() and warrior.empty:GetText():find("X"))
     frame.apply:Click()
     assert(not frame.plan and not cell.proposal:IsShown() and frame.auto:IsShown())
-    assertEquals("WISDOM", cell.value)
+    assertEquals("KINGS", cell.value)
+    assert(not warrior.value and not warrior.proposal:IsShown())
     assert(not frame.rows[4].aura.warning:IsShown())
     assert(frame.info:GetText():find("overrides: 2"))
     frame:Hide()
