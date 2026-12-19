@@ -120,7 +120,8 @@ end. Toggle either independently. The tracker hides when no reminders are due.
 All changes apply immediately and are saved.
 
 Adjust scale (60–150%), background opacity (0–100% of the default gradient),
-and the rebuff window (0–300 seconds) in settings. At 0% opacity, the icons,
+and the rebuff window (0–300 seconds) in settings. Scroll over a slider to change
+it by one percentage point or one second per notch. At 0% opacity, the icons,
 text, and colored stripe stay visible. Zero seconds means missing blessings
 only. On the **Assignments** tab, **Free Assignment** lets
 non-leaders edit your row. It mirrors `/bpp free`; solo changes apply on

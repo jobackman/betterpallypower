@@ -64,6 +64,37 @@ test("Blizzard AddOns launcher opens the manager on Settings", function()
     BetterPallyPowerFrame:Hide()
 end)
 
+test("mouse wheel adjusts each slider by one and respects limits and combat", function()
+    command("settings")
+    local sliders = BetterPallyPowerSettings.sliders
+    for _, setting in ipairs({{"trackerScale", 60, 150}, {"trackerOpacity", 0, 100}, {"rebuffSeconds", 0, 300}}) do
+        local key, low, high = unpack(setting)
+        local bar, original = sliders[key], BetterPallyPowerDB[key]
+        local scroll = assert(bar:GetScript("OnMouseWheel"))
+        local function expect(n)
+            assertEquals(n, bar:GetValue())
+            assertEquals(n, BetterPallyPowerDB[key])
+        end
+        bar:SetValue(low)
+        scroll(bar, -1)
+        expect(low)
+        scroll(bar, 1)
+        expect(low + 1)
+        bar:SetValue(high)
+        scroll(bar, 1)
+        expect(high)
+        scroll(bar, -1)
+        expect(high - 1)
+        local lockdown = InCombatLockdown
+        InCombatLockdown = function() return true end
+        scroll(bar, -1)
+        InCombatLockdown = lockdown
+        expect(high - 1)
+        bar:SetValue(original)
+    end
+    BetterPallyPowerFrame:Hide()
+end)
+
 local function trackGradient(texture)
     local original = texture.SetGradient
     local stops = {}

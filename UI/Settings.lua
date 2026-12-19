@@ -25,17 +25,21 @@ function UI.SyncSettings()
     page.syncing = nil
 end
 
-local function slider(key, title, x, low, high, step, default, suffix)
+local function slider(key, title, x, low, high, default, suffix)
     local value = addon.settings[key]
-    if type(value) ~= "number" or not (value >= low and value <= high) then
-        addon.settings[key] = default
-    end
+    if type(value) ~= "number" or not (value >= low and value <= high) then value = default end
+    addon.settings[key] = math.floor(value + .5)
     local bar = CreateFrame("Slider", nil, page, "UISliderTemplate")
     bar:SetPoint("TOPLEFT", x, -253)
     bar:SetSize(178, 17)
     bar:SetMinMaxValues(low, high)
-    bar:SetValueStep(step)
+    bar:SetValueStep(1)
     bar:SetObeyStepOnDrag(true)
+    bar:EnableMouseWheel(true)
+    bar:SetScript("OnMouseWheel", function(self, delta)
+        if InCombatLockdown() then return end
+        self:SetValue(math.max(low, math.min(high, self:GetValue() + delta)))
+    end)
     local label = UI.Label(page, "GameFontHighlight", "TOPLEFT", x, -234)
     bar.updateLabel = function(n) label:SetText(title .. ": " .. n .. suffix) end
     bar:SetScript("OnValueChanged", function(self, n)
@@ -106,9 +110,11 @@ function UI.InitSettings()
     UI.Label(page, "GameFontHighlightSmall", "TOPLEFT", 35, -207,
         "Hover over the tracker and drag the center grip to move it.")
 
-    slider("trackerScale", "Scale", 12, 60, 150, 5, 100, "%")
-    slider("trackerOpacity", "Background", 218, 0, 100, 5, 100, "%")
-    slider("rebuffSeconds", "Rebuff before", 424, 0, 300, 15, 120, "s")
+    slider("trackerScale", "Scale", 12, 60, 150, 100, "%")
+    slider("trackerOpacity", "Background opacity", 218, 0, 100, 100, "%")
+    slider("rebuffSeconds", "Rebuff before", 424, 0, 300, 120, "s")
+    UI.Label(page, "GameFontHighlightSmall", "TOPLEFT", 12, -271,
+        "Scroll over a slider to adjust it one step at a time.")
 
     section("Tracker shortcuts on hover", 286)
     check("trackerAssignments", "Assignments", 8, 309)
