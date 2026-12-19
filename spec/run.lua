@@ -154,7 +154,7 @@ test("demo covers nine classes, assignments, exceptions and buff states", functi
     end
     for _, class in ipairs(addon.classes) do assert(seen[class]) end
     assert(states.active and states.missing and states.expiring)
-    assert(states.dead and states.offline and states.outOfRange)
+    assert(states.dead and states.offline and states.notVisible)
     local rows = demo.assignments
     assert(rows[roster.paladins[3].id].overrides[roster.members[5].id] == "SACRIFICE")
     assert(rows[roster.paladins[2].id].classes.MAGE == rows[roster.paladins[4].id].classes.MAGE)

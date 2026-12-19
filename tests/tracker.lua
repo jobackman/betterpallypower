@@ -81,6 +81,9 @@ test("live tracker binds both clicks, pauses in combat and disarms on demo or di
     assert(tracker.handle:IsShown() and row:GetAttribute("type2") == "spell")
     assertEquals(25898, row:GetAttribute("spell1"))
     assertEquals(1, row.symbols)
+    page.checks.preferNormal:Click()
+    assertEquals(20217, row:GetAttribute("spell1"))
+    assertEquals(25898, row:GetAttribute("spell2"))
     symbols = 0
     A_Admin.FireEvent("BAG_UPDATE_DELAYED")
     assert(row.depleted and row.label:GetText():find("No symbols"))
@@ -90,7 +93,11 @@ test("live tracker binds both clicks, pauses in combat and disarms on demo or di
     symbols = 10
     A_Admin.FireEvent("BAG_UPDATE_DELAYED")
     assert(not row.depleted and row.symbols == 10)
+    assertEquals(20217, row:GetAttribute("spell1"))
+    assertEquals(25898, row:GetAttribute("spell2"))
+    page.checks.preferNormal:Click()
     assertEquals(25898, row:GetAttribute("spell1"))
+    assertEquals(20217, row:GetAttribute("spell2"))
     local lockdown = InCombatLockdown
     InCombatLockdown = function() return true end
     A_Admin.FireEvent("PLAYER_REGEN_DISABLED")

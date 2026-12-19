@@ -16,9 +16,14 @@ local function fixture(run)
     stub("UnitExists", function(unit) return unit ~= "gone" end)
     stub("UnitIsConnected", function(unit) return states[unit] ~= "offline" end)
     stub("UnitIsDeadOrGhost", function(unit) return states[unit] == "dead" end)
-    stub("UnitInRange", function(unit)
-        if states[unit] == "secretRange" then return secret, secret end
-        return false, states[unit] == "outOfRange"
+    stub("UnitInRange", function() error("tracker should not check cast range") end)
+    stub("UnitIsVisible", function(unit)
+        if states[unit] == "secretVisibility" then return secret end
+        return states[unit] ~= "notVisible"
+    end)
+    stub("UnitPhaseReason", function(unit)
+        if states[unit] == "secretVisibility" then return secret end
+        if states[unit] == "phased" then return 1 end
     end)
     stub("UnitIsUnit", function(a, b) return a == b end)
     local roster = addon.BuildRoster("party", {
@@ -30,7 +35,10 @@ local function fixture(run)
     local row = { classes = { WARRIOR = "MIGHT", PALADIN = "KINGS" }, overrides = { Bryn = "WISDOM" }, aura = "DEVOTION" }
     local view = { roster = roster, assignments = { Lina = row } }
     local ok, err = pcall(run, view, buffs, states, row, function(value) restricted = value end, stub)
-    for _, entry in ipairs(saved) do _G[entry[1]] = entry[2] end
+    for i = #saved, 1, -1 do
+        local entry = saved[i]
+        _G[entry[1]] = entry[2]
+    end
     assert(ok, err)
 end
 
@@ -150,15 +158,44 @@ test("Righteous Fury requires a known spell and confirmed absence, even without 
     end)
 end)
 
-test("tracker distinguishes offline, dead and confirmed out-of-range units", function()
-    fixture(function(view, _, states, row)
-        states.party1, states.party2, states.party3 = "offline", "dead", "outOfRange"
+test("visibility and phase suppress reminders until the target is back", function()
+    fixture(function(view, buffs, states, row)
+        row.aura, row.classes.PALADIN = nil, nil
         row.classes.DRUID = "KINGS"
+        local function snapshot() return addon.TrackBuffs(view, 100, {}) end
+        states.party1, states.party2, states.party3 = "offline", "dead", "notVisible"
+        local result = snapshot()
+        assert(result.classes[1].counts.offline == 1 and result.classes[1].counts.dead == 1)
+        assert(result.classes[2].counts.notVisible == 1)
+        assert(#addon.BuffReminders(result) == 0)
+
+        states.party3 = "phased"
+        result = snapshot()
+        assert(result.classes[2].counts.phased == 1 and #addon.BuffReminders(result) == 0)
+        buffs.party3 = { { spellId = 25898, expirationTime = 190 } }
+        result = snapshot()
+        assert(result.classes[2].counts.expiring == 1 and result.classes[2].targets[1].buff.expiresAt == 190)
+        assert(#addon.BuffReminders(result) == 0)
+
+        states.party3 = nil
+        local tasks = addon.BuffReminders(snapshot())
+        assert(#tasks == 1 and tasks[1].class == "DRUID" and #tasks[1].expiring == 1)
+        buffs.party3 = nil
+        tasks = addon.BuffReminders(snapshot())
+        assert(#tasks == 1 and #tasks[1].missing == 1)
+    end)
+end)
+
+test("visibility does not block self reminders or treat unavailable checks as negative", function()
+    fixture(function(view, _, states, _, _, stub)
+        states.player, states.party1, states.party2 = "notVisible", "secretVisibility", "phased"
         local snapshot = addon.TrackBuffs(view, 100, {})
-        assert(snapshot.classes[1].counts.offline == 1 and snapshot.classes[1].counts.dead == 1)
-        assert(snapshot.classes[2].counts.outOfRange == 1)
-        states.party3 = "secretRange"
-        assert(addon.TrackBuffs(view, 100, {}).classes[2].counts.missing == 1)
+        assert(snapshot.auraBuff.status == "missing" and snapshot.classes[3].counts.missing == 1)
+        assert(snapshot.classes[1].counts.missing == 1 and snapshot.classes[1].counts.phased == 1)
+        stub("UnitIsVisible", nil)
+        stub("UnitPhaseReason", nil)
+        states.party1 = "notVisible"
+        assert(addon.TrackBuffs(view, 100, {}).classes[1].counts.missing == 2)
     end)
 end)
 
@@ -175,7 +212,7 @@ test("reminders prioritize missing assignments, group overrides, and omit non-ac
                 target("E", "KINGS", "dead"), target("F", "KINGS", "offline"),
             } },
             { class = "ROGUE", targets = {
-                target("G", "KINGS", "outOfRange"), target("H", "MIGHT", "active"),
+                target("G", "KINGS", "notVisible"), target("H", "MIGHT", "active"),
                 target("I", "KINGS", "expiring", 120), target("J", "KINGS", "expiring", 119),
                 target("K", nil, "unassigned"),
             } },

@@ -16,7 +16,6 @@ function addon.TrackerActions(task, view, symbols)
 
     local target = task.missing[1] or task.expiring[1]
     local normal = spells[target.spell]
-    if addon.settings.preferNormal and normal then return target.member, normal, normal, false end
     local greater = spells["GREATER_" .. target.spell]
     for _, other in ipairs(task.targets) do
         if other.override or other.spell ~= target.spell then
@@ -26,5 +25,6 @@ function addon.TrackerActions(task, view, symbols)
     end
     local depleted = greater ~= nil and symbols == 0
     if depleted then greater = nil end
+    if addon.settings.preferNormal and normal then return target.member, normal, greater or normal, depleted end
     return target.member, greater or normal, normal, depleted
 end

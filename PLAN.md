@@ -143,7 +143,7 @@ edits appear on both clients and incoming changes update the open window.
 - [x] Show one interactive row per actionable class plus a missing aura.
       Include class roster, assignments, exceptions and timers on hover.
 - [x] Hide reminders when there's nothing actionable or combat starts. Keep
-      offline, dead, out-of-range and unreadable targets out of reminders.
+      offline, dead, invisible, differently phased and unreadable targets out of reminders.
 
 **Verify:** Test transitions into and out of combat in a dungeon or raid.
 Restricted values must not produce Lua errors or false missing-buff warnings.

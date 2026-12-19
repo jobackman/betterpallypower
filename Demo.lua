@@ -66,7 +66,7 @@ function addon.NewDemo(now)
         elseif i == 18 then
             buff.status = "dead"
         elseif i == 26 then
-            buff.status = "outOfRange"
+            buff.status = "notVisible"
         elseif i == 30 then
             buff.status, buff.lastExpiresAt = "unknown", now + 240
         elseif i % 7 == 0 then

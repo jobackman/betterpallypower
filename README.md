@@ -121,8 +121,7 @@ All changes apply immediately and are saved.
 
 Adjust scale (60–150%), background opacity (relative to the default gradient)
 and the rebuff window (0–300 seconds) in settings. Zero seconds means missing
-blessings only. Prefer normal blessings to conserve symbols, or leave Greater
-Blessings preferred. On the **Assignments** tab, **Free Assignment** lets
+blessings only. On the **Assignments** tab, **Free Assignment** lets
 non-leaders edit your row. It mirrors `/bpp free`; solo changes apply on
 joining a group.
 
@@ -132,12 +131,14 @@ or blessings due within the rebuff window (default two minutes) gets one row. Ho
 assigned spell icons, individual exceptions (*), timers and next cast target.
 The small spell icon on the right shows the next assignment.
 
-- **Left-click** prefers a learned Greater Blessing, even solo. Hover for
-  your carried Symbols of Kings count. At zero, affected rows show **No symbols**
-  and use normal blessings until you restock. Unknown Greater Blessings and
-  classes with individual exceptions also use normal blessings.
-- **Right-click** casts the normal blessing on one player. Both clicks
-  prioritize missing buffs, then the earliest expiration.
+- By default, **left-click** prefers a Greater Blessing (even solo), and
+  **right-click** casts the normal blessing on one player. Enable **Swap
+  blessing clicks (normal left, greater right)** to reverse these buttons.
+  Both clicks prioritize missing buffs, then the earliest expiration.
+- If the Greater Blessing isn't learned, would overwrite an individual
+  exception, or you're out of Symbols of Kings, both clicks use the normal
+  blessing if learned. Hover to see how many symbols you're carrying. At
+  zero, affected rows show **No symbols**.
 - **Left-click a missing aura** to activate it. The tracker checks your
   active aura on the stance bar first, then falls back to self-cast buffs.
   Another paladin's aura doesn't satisfy your assignment.
@@ -145,8 +146,9 @@ The small spell icon on the right shows the next assignment.
   when you know the spell but the buff is missing, even without assignments.
   Left-click to cast on yourself. It never affects PLPWR.
 
-Only actionable rows appear. Offline, dead, out-of-range and unreadable
-members don't create reminders; an empty tracker doesn't guarantee coverage.
+Offline, dead, invisible, and differently phased members don't trigger reminders.
+The tracker uses client visibility, not blessing cast range. Unreadable buffs
+don't trigger reminders either, so an empty tracker doesn't guarantee coverage.
 The tracker hides in combat. Demo disables casting.
 
 Position and enabled state are saved. Try `/bpp demo` followed by `/bpp tracker on` to

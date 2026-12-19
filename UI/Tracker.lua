@@ -37,7 +37,8 @@ end
 
 local states = {
     missing = "|cffff9977Missing|r", active = "|cff87dc94Active|r", unknown = "Unknown",
-    offline = "Offline", outOfRange = "Out of range", dead = "Dead", unassigned = "Unassigned",
+    offline = "Offline", notVisible = "Not visible", phased = "Different phase",
+    dead = "Dead", unassigned = "Unassigned",
 }
 
 local function details(row)
@@ -55,6 +56,9 @@ local function details(row)
             status = color .. timeLeft(buff.expiresAt, GetTime()) .. "|r"
         end
         local icon = target.spell and ("|T%s:14|t "):format(UI.Spell(target.spell)) or ""
+        if buff.visibilityBlock and buff.status ~= buff.visibilityBlock then
+            status = (status or "Unknown") .. " · " .. states[buff.visibilityBlock]
+        end
         GameTooltip:AddDoubleLine(icon .. target.name .. (target.override and " *" or ""),
             status or "Unknown", 1, 1, 1, .8, .8, .8)
     end

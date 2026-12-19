@@ -4,16 +4,19 @@ local function readable(value)
     if not issecretvalue(value) then return value end
 end
 
-function addon.UnitUnavailable(member)
-    local unit = member.unit
+local function unitUnavailable(unit)
     if not unit then return "unknown" end
     if readable(UnitIsConnected(unit)) == false then return "offline" end
     if not readable(UnitExists(unit)) then return "unknown" end
     if readable(UnitIsDeadOrGhost(unit)) then return "dead" end
-    if not member.isPlayer then
-        local inRange, checked = UnitInRange(unit)
-        if readable(checked) and readable(inRange) == false then return "outOfRange" end
-    end
+end
+
+-- Client visibility is a reminder gate, not a spell range check.
+local function visibilityBlock(member)
+    if member.isPlayer then return end
+    local unit = member.unit
+    if UnitIsVisible and readable(UnitIsVisible(unit)) == false then return "notVisible" end
+    if UnitPhaseReason and readable(UnitPhaseReason(unit)) ~= nil then return "phased" end
 end
 
 -- The stance bar identifies our own active aura, even when another
@@ -150,7 +153,7 @@ function addon.TrackBuffs(view, now, cache)
                 if spell then blessingResult = demoObservation(view.buffs[member.id], spell, "blessing", now) end
                 if aura then auraResult = demoObservation(view.auraBuff, aura, "aura", now) end
             elseif spell or aura or fury then
-                local unavailable = addon.UnitUnavailable(member)
+                local unavailable = unitUnavailable(member.unit)
                 local found, complete, uncertainAura = {}, false, false
                 if not unavailable then
                     if aura then
@@ -165,7 +168,8 @@ function addon.TrackBuffs(view, now, cache)
                     end
                 end
                 if fury and complete and not found[fury] then result.missingFury = true end
-                local absence = unavailable or (complete and "missing" or "unknown")
+                local blocked = not unavailable and visibilityBlock(member)
+                local absence = unavailable or blocked or (complete and "missing" or "unknown")
                 local previous = cache[member.id] or {}
                 local function track(key, status)
                     local buff = liveObservation(found[key], status, previous[key], now)
@@ -176,7 +180,11 @@ function addon.TrackBuffs(view, now, cache)
                     end
                     return buff
                 end
-                if spell then blessingResult = track(spell, absence) end
+                if spell then
+                    blessingResult = track(spell, absence)
+                    -- Keep confirmed buffs and timers, but don't prompt to refresh them here.
+                    blessingResult.visibilityBlock = blocked or nil
+                end
                 if aura and not auraResult then auraResult = track(aura, uncertainAura and "unknown" or absence) end
             end
             if auraResult then result.auraBuff = auraResult end
@@ -203,10 +211,12 @@ function addon.BuffReminders(snapshot)
         local missing, expiring = {}, {}
         for _, target in ipairs(group.targets) do
             local buff = target.buff
-            if target.spell and buff.status == "missing" then
-                missing[#missing + 1] = target
-            elseif target.spell and buff.status == "expiring" and buff.expiresAt then
-                expiring[#expiring + 1] = target
+            if target.spell and not buff.visibilityBlock then
+                if buff.status == "missing" then
+                    missing[#missing + 1] = target
+                elseif buff.status == "expiring" and buff.expiresAt then
+                    expiring[#expiring + 1] = target
+                end
             end
         end
         table.sort(expiring, function(a, b)

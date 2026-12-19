@@ -9,14 +9,22 @@ local task = { class = "WARRIOR", targets = { first, second }, missing = { secon
 test("both tracker clicks prefer missing over expiring and use known spell variants", function()
     local member, left, right = addon.TrackerActions(task, view)
     assert(member == second.member and left == greater and right == normal)
-    addon.settings.preferNormal = true
-    local _, preferred, alternate, depleted = addon.TrackerActions(task, view, 0)
-    assert(preferred == normal and alternate == normal and not depleted)
-    assert(select(2, addon.TrackerActions(task, view, 5)) == normal)
-    addon.settings.preferNormal = nil
     local fallback = { spells = { MIGHT = normal } }
     member, left, right = addon.TrackerActions(task, fallback)
     assert(left == normal and right == normal)
+end)
+
+test("swapping clicks keeps Greater Blessings available on the right when safe", function()
+    addon.settings.preferNormal = true
+    local member, left, right, depleted = addon.TrackerActions(task, view, 5)
+    assert(member == second.member and left == normal and right == greater and not depleted)
+    member, left, right, depleted = addon.TrackerActions(task, view, 0)
+    assert(left == normal and right == normal and depleted)
+    local mixed = { class = "WARRIOR", targets = { first, { override = true, spell = "KINGS" } },
+        missing = { first }, expiring = {} }
+    member, left, right, depleted = addon.TrackerActions(mixed, view, 5)
+    assert(left == normal and right == normal and not depleted)
+    addon.settings.preferNormal = nil
 end)
 
 test("empty bags fall back to normal without treating unknown counts as zero", function()
