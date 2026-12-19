@@ -4,7 +4,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 sim=${WOW_SIM_BIN:-${XDG_DATA_HOME:-$HOME/.local/share}/wow-ui-sim/forever-v0.1.42/wow-sim}
 if [[ ! -x "$sim" ]]; then
-    echo "Install wow-ui-sim Forever or set WOW_SIM_BIN (see README.md)." >&2
+    echo "Install wow-ui-sim Forever or set WOW_SIM_BIN (see DEVELOPMENT.md)." >&2
     exit 1
 fi
 

@@ -3,7 +3,8 @@ package-as: BetterPallyPower
 ignore:
   - .github
   - README.md
-  - PLAN.md
+  - DEVELOPMENT.md
+  - AGENTS.md
   - PROTOCOL.md
   - scripts
   - spec
