@@ -95,6 +95,7 @@ test("settings and tracker shortcuts control visibility, anchor and hover contro
 
     command("demo")
     assert(tracker:IsShown())
+    tracker:GetScript("OnUpdate")(tracker, 1)
     assertEquals("TOPLEFT", tracker.rows[1]:GetPoint())
     local row = tracker.rows[1]
     local sliders = page.sliders

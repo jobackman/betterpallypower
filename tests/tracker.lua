@@ -10,6 +10,10 @@ test("buff reminders show a single interactive class list of actionable buffs", 
     assert(tracker:GetWidth() < 240)
     assert(tracker.rows[1].icon:GetTexture())
     assert(tracker.rows[1].status:GetText():find("missing"))
+    local tick = tracker:GetScript("OnUpdate")
+    tick(tracker, .05)
+    assert(tracker.rows[1]:GetHeight() < 36 and not tracker.rows[2]:IsShown())
+    tick(tracker, 1)
     local seen = {}
     for _, row in ipairs(tracker.rows) do
         assert(row:IsMouseClickEnabled() and not row:GetAttribute("type1") and not row:GetAttribute("type2"))
@@ -33,8 +37,19 @@ test("the tracker hides when no reminders remain", function()
     local mine = BetterPallyPowerFrame.rows[1]
     mine.aura:GetScript("OnMouseWheel")(mine.aura, -1)
     assertEquals("Switch aura", tracker.rows[1].status:GetText())
+    local tick = tracker:GetScript("OnUpdate")
+    tick(tracker, 1)
+    local aura, nextRow = tracker.rows[1], tracker.rows[2]
+    local start = nextRow:GetTop()
     mine.aura:Click("RightButton")
+    assert(tracker.rows[1] == nextRow and not aura:IsMouseClickEnabled())
+    tick(tracker, .1)
+    local halfway = nextRow:GetTop()
+    tick(tracker, .2)
+    assert(not aura:IsShown() and start < halfway and halfway < nextRow:GetTop())
     for _, cell in ipairs(mine.cells) do cell:Click("RightButton") end
+    assert(tracker:IsShown() and #tracker.rows == 0)
+    tick(tracker, 1)
     assert(not tracker:IsShown() and BetterPallyPowerDB.trackerEnabled)
 
     command("tracker off")

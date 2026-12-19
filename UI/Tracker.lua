@@ -105,12 +105,17 @@ local function rowFrame()
     highlight:SetTexture(rowTexture)
     highlight:SetGradient("HORIZONTAL", CreateColor(1, .75, .1, .28), CreateColor(1, .75, .1, .12))
     highlight:Hide()
-    row.icon = row:CreateTexture(nil, "ARTWORK")
+    -- Reveal full-size icons and labels without squashing them.
+    row:SetClipsChildren(true)
+    local content = CreateFrame("Frame", nil, row)
+    content:SetSize(width, rowHeight)
+    content:SetPoint("CENTER")
+    row.icon = content:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(30, 30)
     row.icon:SetPoint("LEFT", 6, 0)
-    row.label = UI.Label(row, "GameFontNormal", "LEFT", 41, 7)
-    row.status = UI.Label(row, "GameFontHighlightSmall", "LEFT", 41, -7)
-    row.spell = row:CreateTexture(nil, "ARTWORK")
+    row.label = UI.Label(content, "GameFontNormal", "LEFT", 41, 7)
+    row.status = UI.Label(content, "GameFontHighlightSmall", "LEFT", 41, -7)
+    row.spell = content:CreateTexture(nil, "ARTWORK")
     row.spell:SetSize(22, 22)
     row.spell:SetPoint("RIGHT", -6, 0)
     row:SetScript("OnEnter", function(self)
@@ -196,15 +201,14 @@ local function draw(row, task, now, view, symbols)
         row.label:SetText(name)
         row.status:SetText(task.personal and "Missing self buff" or "Switch aura")
     end
-    row:Show()
     if GameTooltip:IsOwned(row) then details(row) end
 end
 
-local function retire(row)
-    if GameTooltip:IsOwned(row) then GameTooltip:Hide() end
+local function disarm(row)
+    row:GetScript("OnLeave")(row)
+    row:EnableMouse(false)
     bind(row, nil, nil, nil)
     row.task = nil
-    row:Hide()
 end
 
 local contexts = { solo = "trackerSolo", party = "trackerParty", raid = "trackerRaid" }
@@ -216,7 +220,14 @@ local function allowed(view)
 end
 
 local function hidePanel()
-    for _, row in ipairs(panel.rows) do retire(row) end
+    for _, row in ipairs(panel.stack) do
+        disarm(row)
+        row.progress = 0
+        row:Hide()
+    end
+    wipe(panel.rows)
+    wipe(panel.stack)
+    panel.animating = false
     panel:Hide()
 end
 
@@ -233,6 +244,71 @@ local function updateControls()
     if panel.settings:IsShown() ~= settings then panel.settings:SetShown(settings) end
 end
 
+local duration, stagger = .20, .065
+
+-- Keep departing rows in the layout, but never in the actionable list.
+local function syncRows(tasks, now, view, symbols)
+    local stack = {}
+    local delay = 0
+    wipe(panel.rows)
+    for i, task in ipairs(tasks) do
+        local key = task.class or (task.personal and "fury" or "aura")
+        local row = panel.byKey[key]
+        if not row then
+            row = rowFrame()
+            row.progress = 0
+            panel.byKey[key] = row
+        end
+        if not row.task then
+            row.delay = row.progress == 0 and delay or 0
+            delay = delay + stagger
+            row:EnableMouse(true)
+        end
+        panel.rows[i], stack[i] = row, row
+        draw(row, task, now, view, symbols)
+    end
+    delay = 0
+    for i, row in ipairs(panel.stack) do
+        if row.task and not tContains(panel.rows, row) then
+            disarm(row)
+            row.delay = delay
+            if row.progress > 0 then delay = delay + stagger end
+        end
+        if not row.task and row.progress > 0 then
+            table.insert(stack, math.min(i, #stack + 1), row)
+        end
+    end
+    panel.stack = stack
+end
+
+-- Each row contributes its eased height and gap to every following offset.
+local function layout(dt)
+    local up = addon.settings.trackerUp
+    local anchor = up and "BOTTOMLEFT" or "TOPLEFT"
+    local offset = 28
+    panel.animating = false
+    for _, row in ipairs(panel.stack) do
+        local elapsed = math.max(0, dt - row.delay)
+        row.delay = math.max(0, row.delay - dt)
+        local p = row.progress + (row.task and elapsed or -elapsed) / duration
+        p = math.max(0, math.min(1, p))
+        row.progress = p
+        if p ~= (row.task and 1 or 0) then panel.animating = true end
+        local fraction = p * p * (3 - 2 * p)
+        row:ClearAllPoints()
+        row:SetPoint(anchor, panel, anchor, 0, up and offset or -offset)
+        row:SetShown(p > 0)
+        if p > 0 then
+            row:SetHeight(rowHeight * fraction)
+            row.accent:SetHeight(rowHeight * fraction)
+            row:SetAlpha(fraction)
+        end
+        offset = offset + (rowHeight + gap) * fraction
+    end
+    panel:SetHeight(math.max(28, offset - gap))
+    panel:SetShown(#panel.rows > 0 or panel.animating)
+end
+
 local function refresh()
     if not enabled or suspended or InCombatLockdown() or panel.dragging then return end
     local view, now = addon.View(), GetTime()
@@ -246,26 +322,15 @@ local function refresh()
     local symbols = not view.demo and #tasks > 0 and addon.SymbolCount()
     local db = addon.settings
     local anchor = db.trackerUp and "BOTTOMLEFT" or "TOPLEFT"
-    local direction = db.trackerUp and 1 or -1
-    local offset = 0
     local function place(frame, x)
         frame:ClearAllPoints()
-        frame:SetPoint(anchor, panel, anchor, x, direction * offset)
+        frame:SetPoint(anchor, panel, anchor, x, 0)
     end
     place(panel.handle, (width - panel.handle:GetWidth()) / 2)
     place(panel.assignments, 5)
     place(panel.settings, width - panel.settings:GetWidth() - 3)
-    offset = 28
-    panel:SetHeight(offset + #tasks * rowHeight + math.max(0, #tasks - 1) * gap)
-    for i, task in ipairs(tasks) do
-        local row = panel.rows[i] or rowFrame()
-        panel.rows[i] = row
-        place(row, 0)
-        offset = offset + rowHeight + gap
-        draw(row, task, now, view, symbols)
-    end
-    for i = #tasks + 1, #panel.rows do retire(panel.rows[i]) end
-    panel:SetShown(#tasks > 0)
+    syncRows(tasks, now, view, symbols)
+    layout(0)
     updateControls()
 end
 
@@ -295,7 +360,7 @@ local function create()
     panel:SetClampedToScreen(true)
     panel:SetMovable(true)
     panel:Hide()
-    panel.rows, panel.cache = {}, {}
+    panel.rows, panel.cache, panel.byKey, panel.stack = {}, {}, {}, {}
     position(panel)
     panel.assignments = shortcut("Assignments", UI.Toggle)
     panel.assignments.icon:SetTexture(626003)
@@ -330,7 +395,12 @@ local function create()
         panel:StartMoving()
     end)
     handle:SetScript("OnDragStop", stopDrag)
-    panel:SetScript("OnUpdate", updateControls)
+    panel:SetScript("OnUpdate", function(self, dt)
+        if self.animating and not self.dragging and not suspended and not InCombatLockdown() then
+            layout(dt or 0)
+        end
+        updateControls()
+    end)
 
     driver = CreateFrame("Frame")
     driver:SetScript("OnEvent", function(_, event)
