@@ -119,9 +119,10 @@ at the bottom instead. Assignments and Settings shortcuts sit at the anchored
 end. Toggle either independently. The tracker hides when no reminders are due.
 All changes apply immediately and are saved.
 
-Adjust scale (60–150%), background opacity (relative to the default gradient)
-and the rebuff window (0–300 seconds) in settings. Zero seconds means missing
-blessings only. On the **Assignments** tab, **Free Assignment** lets
+Adjust scale (60–150%), background opacity (0–100% of the default gradient),
+and the rebuff window (0–300 seconds) in settings. At 0% opacity, the icons,
+text, and colored stripe stay visible. Zero seconds means missing blessings
+only. On the **Assignments** tab, **Free Assignment** lets
 non-leaders edit your row. It mirrors `/bpp free`; solo changes apply on
 joining a group.
 

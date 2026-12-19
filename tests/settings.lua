@@ -64,6 +64,16 @@ test("Blizzard AddOns launcher opens the manager on Settings", function()
     BetterPallyPowerFrame:Hide()
 end)
 
+local function trackGradient(texture)
+    local original = texture.SetGradient
+    local stops = {}
+    texture.SetGradient = function(self, orientation, left, right)
+        stops.left, stops.right = left.a, right.a
+        original(self, orientation, left, right)
+    end
+    return stops, function() texture.SetGradient = original end
+end
+
 test("settings and tracker shortcuts control visibility, anchor and hover controls", function()
     command("settings")
     local page = BetterPallyPowerSettings
@@ -99,14 +109,18 @@ test("settings and tracker shortcuts control visibility, anchor and hover contro
     assertEquals("TOPLEFT", tracker.rows[1]:GetPoint())
     local row = tracker.rows[1]
     local sliders = page.sliders
+    local background, restoreBackground = trackGradient(row.background)
+    local tint, restoreTint = trackGradient(row.tint)
     sliders.trackerScale:SetValue(125)
     sliders.trackerOpacity:SetValue(50)
     sliders.rebuffSeconds:SetValue(60)
     assertEquals(1.25, tracker:GetScale())
-    assertEquals(.5, row.background:GetAlpha())
+    assertEquals(.275, background.left)
+    assertEquals(.275, background.right)
+    assertEquals(.1, tint.left)
+    assertEquals(0, tint.right)
     assertEquals(60, BetterPallyPowerDB.rebuffSeconds)
     sliders.trackerScale:SetValue(100)
-    sliders.trackerOpacity:SetValue(100)
     sliders.rebuffSeconds:SetValue(120)
     boxes.preferNormal:Click()
     assert(BetterPallyPowerDB.preferNormal and BetterPallyPowerFrame.free:IsShown() and not BetterPallyPowerFrame.free:IsEnabled())
@@ -114,8 +128,18 @@ test("settings and tracker shortcuts control visibility, anchor and hover contro
     assert(row.tint:IsShown() and boxes.trackerClassColors:GetChecked())
     boxes.trackerClassColors:Click()
     assert(not row.tint:IsShown() and row.accent:IsShown() and row.accent:GetWidth() == 3)
+    assertEquals(.36, background.left)
+    assertEquals(.08, background.right)
+    sliders.trackerOpacity:SetValue(0)
+    assertEquals(0, background.left)
+    assertEquals(0, background.right)
     boxes.trackerClassColors:Click()
     assert(row.tint:IsShown() and row.accent:IsShown())
+    assertEquals(0, background.left)
+    assertEquals(0, tint.left)
+    sliders.trackerOpacity:SetValue(100)
+    restoreBackground()
+    restoreTint()
     boxes.trackerUp:Click()
     assertEquals("BOTTOMLEFT", tracker:GetPoint())
     assertEquals("BOTTOMLEFT", tracker.settings:GetPoint())

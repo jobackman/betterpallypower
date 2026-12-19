@@ -169,22 +169,24 @@ local function draw(row, task, now, view, symbols)
     local icon, name = UI.Spell(task.spell)
     local color = task.class and RAID_CLASS_COLORS[task.class] or RAID_CLASS_COLORS.PALADIN
     local opacity = addon.settings.trackerOpacity / 100
-    row.background:SetAlpha(opacity)
-    row.tint:SetAlpha(.4 * opacity)
     local colored = addon.settings.trackerClassColors
-    if row.colored ~= colored then
-        row.colored = colored
+    -- Apply opacity to the gradient stops themselves so both background layers fade.
+    if row.colored ~= colored or row.opacity ~= opacity then
         row.tint:SetShown(colored)
-        local base = CreateColor(.015, .02, .03, .55)
-        row.background:SetGradient("HORIZONTAL", colored and base or CreateColor(0, 0, 0, .72),
-            colored and base or CreateColor(0, 0, 0, .16))
+        if colored then
+            local base = CreateColor(.015, .02, .03, .55 * opacity)
+            row.background:SetGradient("HORIZONTAL", base, base)
+        else
+            row.background:SetGradient("HORIZONTAL", CreateColor(0, 0, 0, .72 * opacity),
+                CreateColor(0, 0, 0, .16 * opacity))
+        end
     end
-    if row.color ~= color then
-        row.color = color
-        row.accent:SetVertexColor(color.r, color.g, color.b, .95)
-        row.tint:SetGradient("HORIZONTAL", CreateColor(color.r, color.g, color.b, .5),
+    if row.color ~= color or row.opacity ~= opacity then
+        row.tint:SetGradient("HORIZONTAL", CreateColor(color.r, color.g, color.b, .2 * opacity),
             CreateColor(color.r, color.g, color.b, 0))
     end
+    if row.color ~= color then row.accent:SetVertexColor(color.r, color.g, color.b, .95) end
+    row.colored, row.opacity, row.color = colored, opacity, color
     row.spell:SetShown(task.class ~= nil)
     if task.class then
         row.icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
