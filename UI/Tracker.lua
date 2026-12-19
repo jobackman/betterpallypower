@@ -246,7 +246,7 @@ local function updateControls()
     if panel.settings:IsShown() ~= settings then panel.settings:SetShown(settings) end
 end
 
-local duration, stagger = .20, .065
+local duration, stagger = .17, .05
 
 -- Keep departing rows in the layout, but never in the actionable list.
 local function syncRows(tasks, now, view, symbols)
@@ -296,7 +296,8 @@ local function layout(dt)
         p = math.max(0, math.min(1, p))
         row.progress = p
         if p ~= (row.task and 1 or 0) then panel.animating = true end
-        local fraction = p * p * (3 - 2 * p)
+        -- A quick move through the middle with a soft landing in either direction.
+        local fraction = p < .5 and 4 * p ^ 3 or 1 - 4 * (1 - p) ^ 3
         row:ClearAllPoints()
         row:SetPoint(anchor, panel, anchor, 0, up and offset or -offset)
         row:SetShown(p > 0)
