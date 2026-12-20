@@ -108,7 +108,7 @@ local function details(row)
             status = color .. timeLeft(buff.expiresAt, GetTime()) .. "|r"
         end
         if target.failure then
-            status = status .. " · |cffff9977Last cast: " .. target.failure .. "|r"
+            status = status .. " · |cffff9977" .. target.failure .. "|r"
         end
         local icon = target.spell and ("|T%s:14|t "):format(UI.Spell(target.spell)) or ""
         if buff.visibilityBlock and buff.status ~= buff.visibilityBlock then

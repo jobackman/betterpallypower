@@ -154,7 +154,7 @@ test("live tracker binds both clicks, pauses in combat and disarms on demo or di
     row:GetScript("OnEnter")(row)
     row:GetScript("OnLeave")(row)
     GameTooltip.AddDoubleLine = addLine
-    assert(status:find("Missing") and status:find("Last cast: Out of range"))
+    assert(status:find("Missing") and status:find("|cffff9977Out of range|r", 1, true))
     click(row, "RightButton")
     A_Admin.FireEvent("UNIT_SPELLCAST_SENT", "player", row.target, "Cast-2", 20217)
     A_Admin.FireEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-2", 20217)
