@@ -1,6 +1,7 @@
 local addon, test, frame, units, timers = ...
 local now, loaded, sent, failure = 100, false, {}, nil
 function GetTime() return now end
+function GetServerTime() return math.floor(now) end
 C_AddOns.IsAddOnLoaded = function(name) return name == "PallyPower" and loaded end
 C_Item = { GetItemCount = function(id) assert(id == 21177) return 17 end }
 Enum = { SendAddonMessageResult = { Success = 0 } }
@@ -220,7 +221,6 @@ test("free assignment controls both directions and future reports", function()
 end)
 
 test("only our live row resumes on a quick reload with the same group", function()
-    function GetServerTime() return math.floor(now) end
     frame:fire("PLAYER_LOGOUT")
     local saved = assert(addon.settings.resume)
     assert(saved.row == addon.live.assignments.P1)
@@ -245,6 +245,68 @@ test("only our live row resumes on a quick reload with the same group", function
     advance(121)
     relog(saved)
     assert(not addon.live.assignments.P1)
+end)
+
+test("solo reload restores only the same character's live plan without sending", function()
+    local grouped = GetNumSubgroupMembers
+    local function solo() return 0 end
+    GetNumSubgroupMembers = solo
+    frame:fire("GROUP_ROSTER_UPDATE")
+    sent = {}
+    assert(addon.Edit("P1", "PALADIN", "KINGS"))
+    assert(addon.Edit("P1", "AURA", "DEVOTION"))
+    assert(addon.Edit("P1", "OVERRIDE", "WISDOM", "P1"))
+    command("demo")
+    frame:fire("PLAYER_LOGOUT")
+    local saved = assert(addon.settings.resume)
+    assert(saved.row == addon.live.assignments.P1)
+    addon.demo = nil -- UI state starts fresh on reload.
+
+    local function reload()
+        addon.settings.resume, addon.live.assignments = saved, {}
+        frame:fire("PLAYER_LOGIN")
+        assert(not addon.settings.resume)
+    end
+    reload()
+    local row = assert(addon.live.assignments.P1)
+    assert(row.classes.PALADIN == "KINGS" and row.aura == "DEVOTION" and row.overrides.P1 == "WISDOM")
+    advance(6)
+    assert(#sent == 0)
+
+    GetNumSubgroupMembers = grouped
+    frame:fire("GROUP_ROSTER_UPDATE")
+    advance(6)
+    assert(not addon.live.assignments.P1 and not addon.Decode(sent[1].message).classes.PALADIN)
+    GetNumSubgroupMembers = solo
+    frame:fire("GROUP_ROSTER_UPDATE")
+    assert(not addon.live.assignments.P1)
+    sent = {}
+
+    units.player.guid = "OtherPaladin"
+    reload()
+    assert(not next(addon.live.assignments))
+    units.player.guid = "P1"
+
+    addon.settings.passive = true
+    reload()
+    assert(not next(addon.live.assignments))
+    addon.settings.passive, loaded = false, true
+    reload()
+    assert(not next(addon.live.assignments))
+    loaded = false
+
+    GetNumSubgroupMembers = grouped
+    reload()
+    assert(not next(addon.live.assignments))
+    GetNumSubgroupMembers = solo
+    frame:fire("GROUP_ROSTER_UPDATE")
+    advance(121)
+    reload()
+    assert(not next(addon.live.assignments) and #sent == 0)
+
+    GetNumSubgroupMembers = grouped
+    frame:fire("GROUP_ROSTER_UPDATE")
+    advance(6)
 end)
 
 test("auto edits use reports, respect throttling and stop on stale previews or combat", function()

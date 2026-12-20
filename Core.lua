@@ -43,6 +43,7 @@ events:SetScript("OnEvent", function(self, event, name, ...)
         addon.live.roster = addon.ScanRoster()
         addon.StartObserver(self)
         addon.live.spells = addon.ScanSpells()
+        addon.RestoreSoloForReload()
         addon.UpdateTransport()
         if addon.settings.debug then addon.Print("Logged in: " .. addon.version) end
         addon.UI.InitSettings()

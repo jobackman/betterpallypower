@@ -27,8 +27,10 @@ Use `none` in place of a spell to clear it. While grouped, edits are real
 group changes, not a local preview.
 
 In standalone mode, on a quick reload (up to two minutes), BPP restores your own
-live assignments only if the character and group roster still match. Other
-players' assignments are learned again from incoming messages.
+live assignments only if the character and group roster still match, or if
+you're still solo. Solo assignments are restored at login, not when you
+leave a group, and are never sent. Other players' assignments are learned again
+from incoming messages.
 
 ## Testing with PallyPower
 

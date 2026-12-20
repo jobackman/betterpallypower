@@ -17,6 +17,8 @@ Better PallyPower is a **WoW Forever** addon for coordinating paladin blessings 
 
 You can edit your own row or another paladin's row when group permissions allow it. Turn on **Free Assignment** to let non-leaders edit yours. If PallyPower Forever is also enabled on your client, it remains in charge of sync and permissions.
 
+When Better PallyPower runs on its own, your solo assignments survive a quick `/reload` (within two minutes). They don't carry into a party or raid.
+
 ## See what needs rebuffing
 
 Open **Settings** with `/bpp settings` or by right-clicking the minimap button, then turn on **Enable buff tracker**. The tracker shows one row per class when your assigned blessings are missing or about to expire. Hover a row to see who needs a buff, how much time is left, and who the next click will target.

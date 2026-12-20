@@ -22,7 +22,8 @@ for setup and live checks, and [PROTOCOL.md](PROTOCOL.md) for the PLPWR wire for
 
 - Demo changes only the view: live roster events still run, while BPP
   neither sends nor casts nor saves simulated assignments. Standalone solo
-  assignments are temporary, and passive mode stays read-only.
+  assignments survive a quick solo reload but don't carry into groups.
+  Passive mode stays read-only.
 - Never run two senders. When a compatible local PallyPower Forever is loaded,
   read its current state and delegate edits to it. An incompatible or unready
   port falls back to observation. Check permissions again when committing

@@ -19,16 +19,17 @@ local function groupKey()
     return addon.Channel() .. ":" .. table.concat(ids, ":")
 end
 
--- A reload must not announce an empty row over the raid leader's edits.
--- Cache only our own live row, not peer permissions or demo data.
+-- Preserve the local solo plan and don't announce an empty row on a group
+-- reload. Cache only our own live row, not peer permissions or demo data.
 function addon.SaveForReload()
     local db, live = addon.settings, addon.live
     db.resume = nil
     local player = live.roster.player
-    if db.passive or not player or live.roster.kind == "solo" or C_AddOns.IsAddOnLoaded("PallyPower") then return end
+    if db.passive or not player or C_AddOns.IsAddOnLoaded("PallyPower") then return end
     local row = live.assignments[player.id]
     if row then
-        db.resume = { time = GetServerTime(), player = player.id, group = groupKey(), row = row }
+        local key = live.roster.kind == "solo" and "solo" or groupKey()
+        db.resume = { time = GetServerTime(), player = player.id, group = key, row = row }
     end
 end
 
@@ -41,6 +42,14 @@ local function restore(key)
     local row = saved.row
     if type(row) ~= "table" or type(row.classes) ~= "table" or type(row.overrides) ~= "table" then return end
     if not addon.live.assignments[player.id] then addon.live.assignments[player.id] = row end
+    addon.settings.resume = nil
+end
+
+-- Only restore solo plans at login, never when leaving a group.
+function addon.RestoreSoloForReload()
+    local saved = addon.settings.resume
+    if type(saved) ~= "table" or saved.group ~= "solo" then return end
+    if addon.LocalOnly() then restore("solo") end
     addon.settings.resume = nil
 end
 
