@@ -218,8 +218,10 @@ local function configure(row, task, view)
     bind(row, unit, left.id, right and right.id)
 end
 
--- Keep the cast target first and leave a five-pixel gap before the spell icon.
-local nameWidth = width - 41 - 5 - 22 - 6
+-- Leave a five-pixel gap between row text and the spell icon.
+local textWidth = width - 41 - 5 - 22 - 6
+
+-- Keep the cast target first.
 local function showNames(row, task)
     local targets = task.queue or (#task.missing > 0 and task.missing or task.expiring)
     local warning = row.depleted and "|cffff9977No symbols|r" or ""
@@ -230,13 +232,13 @@ local function showNames(row, task)
         local more = i < #targets and " +" .. (#targets - i) or ""
         local candidate = names .. more .. suffix
         row.label:SetText(candidate)
-        if row.label:GetStringWidth() > nameWidth then break end
+        if row.label:GetStringWidth() > textWidth then break end
         best = candidate
     end
     if not best then
         best = targets[1].name .. suffix
         row.label:SetText(best)
-        if row.label:GetStringWidth() > nameWidth then
+        if row.label:GetStringWidth() > textWidth then
             best = row.depleted and warning or #targets .. " to buff"
         end
     end
@@ -277,7 +279,12 @@ local function draw(row, task, now, view, symbols)
         local status = {}
         if #task.missing > 0 then status[1] = "|cffffb695" .. #task.missing .. " missing|r" end
         if task.nextExpiry then status[#status + 1] = "Due " .. timeLeft(task.nextExpiry, now) end
+        -- A failed cast can rotate the queue. Only show a reason for the target now listed first.
+        local target = task.queue and task.queue[1]
+        local reason = target and target.failure and ("|cffff9977" .. target.failure .. "|r")
+        if reason then status[#status + 1] = reason end
         row.status:SetText(table.concat(status, "  ·  "))
+        if reason and row.status:GetStringWidth() > textWidth then row.status:SetText(reason) end
     else
         row.icon:SetTexture(icon)
         row.icon:SetTexCoord(.05, .95, .05, .95)

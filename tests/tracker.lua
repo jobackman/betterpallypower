@@ -149,17 +149,21 @@ test("live tracker binds both clicks, pauses in combat and disarms on demo or di
     tick(tracker, .01)
     SPELL_FAILED_OUT_OF_RANGE = range
     assertEquals("Out of range", row.task.missing[1].failure)
+    local reason = "|cffff9977Out of range|r"
+    assert(row.status:GetText():find(reason, 1, true))
+    assert(row.status:GetStringWidth() <= 128)
     local addLine, status = GameTooltip.AddDoubleLine
     GameTooltip.AddDoubleLine = function(_, _, text) status = text end
     row:GetScript("OnEnter")(row)
     row:GetScript("OnLeave")(row)
     GameTooltip.AddDoubleLine = addLine
-    assert(status:find("Missing") and status:find("|cffff9977Out of range|r", 1, true))
+    assert(status:find("Missing") and status:find(reason, 1, true))
     click(row, "RightButton")
     A_Admin.FireEvent("UNIT_SPELLCAST_SENT", "player", row.target, "Cast-2", 20217)
     A_Admin.FireEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-2", 20217)
     tick(tracker, .01)
     assert(not row.task.queue and not row.task.missing[1].failure)
+    assertEquals("|cffffb6951 missing|r", row.status:GetText())
     local lockdown = InCombatLockdown
     InCombatLockdown = function() return true end
     A_Admin.FireEvent("PLAYER_REGEN_DISABLED")
