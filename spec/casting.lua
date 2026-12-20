@@ -6,6 +6,28 @@ local first = { member = { name = "Alden" }, spell = "MIGHT" }
 local second = { member = { name = "Bryn" }, spell = "MIGHT" }
 local task = { class = "WARRIOR", targets = { first, second }, missing = { second }, expiring = { first } }
 
+test("failed casts cycle through fresh targets, keeping new arrivals and dropping resolved failures", function()
+    local function target(id, spell)
+        return { member = { id = id }, spell = spell or "MIGHT" }
+    end
+    local a, b, c = target("A"), target("B"), target("C", "KINGS")
+    local row = { missing = {a, b}, expiring = {c} }
+    addon.RotateCastTarget(row, "Out of range")
+    assert(row.queue[1] == b and row.queue[3] == a)
+    addon.RotateCastTarget(row, "Line of sight")
+    assert(row.queue[1] == c and row.spell == "KINGS")
+    local fresh = { class = "WARRIOR", missing = {target("A"), target("B"), target("D")}, expiring = {} }
+    fresh.targets = fresh.missing
+    addon.UpdateCastQueue(fresh, row.queue)
+    assert(fresh.queue[1] == fresh.missing[1] and fresh.queue[1].failure == "Out of range")
+    assert(fresh.queue[2].failure == "Line of sight" and fresh.queue[3].member.id == "D")
+    addon.RotateCastTarget(fresh, "Cast failed")
+    assert(addon.TrackerActions(fresh, view) == fresh.missing[2].member)
+    local changed = { missing = {target("A", "KINGS"), target("D")}, expiring = {} }
+    addon.UpdateCastQueue(changed, fresh.queue)
+    assert(not changed.queue and not changed.missing[1].failure)
+end)
+
 test("both tracker clicks prefer missing over expiring and use known spell variants", function()
     local member, left, right = addon.TrackerActions(task, view)
     assert(member == second.member and left == greater and right == normal)

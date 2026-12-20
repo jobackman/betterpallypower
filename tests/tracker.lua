@@ -123,6 +123,43 @@ test("live tracker binds both clicks, pauses in combat and disarms on demo or di
     page.checks.preferNormal:Click()
     assertEquals(25898, row:GetAttribute("spell1"))
     assertEquals(20217, row:GetAttribute("spell2"))
+    local tick = tracker:GetScript("OnUpdate")
+    local click = row:GetScript("PreClick")
+    click(row, "LeftButton")
+    A_Admin.FireEvent("UNIT_SPELLCAST_SENT", "player", row.target, "Cast-1", 25898)
+    tick(tracker, .01)
+    A_Admin.FireEvent("UNIT_SPELLCAST_FAILED", "player", "Other", 25898)
+    tick(tracker, .01)
+    assert(not row.task.queue)
+    A_Admin.FireEvent("UNIT_SPELLCAST_FAILED", "player", "Cast-1", 25898)
+    tick(tracker, .01)
+    assertEquals("Cast failed", row.task.missing[1].failure)
+    local notReady = SPELL_FAILED_NOT_READY
+    SPELL_FAILED_NOT_READY = "Not ready"
+    click(row, "LeftButton")
+    A_Admin.FireEvent("UNIT_SPELLCAST_FAILED", "player", "Cast-GCD", 25898)
+    A_Admin.FireEvent("UI_ERROR_MESSAGE", 1, SPELL_FAILED_NOT_READY)
+    tick(tracker, .01)
+    SPELL_FAILED_NOT_READY = notReady
+    assertEquals("Cast failed", row.task.missing[1].failure)
+    local range = SPELL_FAILED_OUT_OF_RANGE
+    SPELL_FAILED_OUT_OF_RANGE = "Too far"
+    click(row, "RightButton")
+    A_Admin.FireEvent("UI_ERROR_MESSAGE", 1, SPELL_FAILED_OUT_OF_RANGE)
+    tick(tracker, .01)
+    SPELL_FAILED_OUT_OF_RANGE = range
+    assertEquals("Out of range", row.task.missing[1].failure)
+    local addLine, status = GameTooltip.AddDoubleLine
+    GameTooltip.AddDoubleLine = function(_, _, text) status = text end
+    row:GetScript("OnEnter")(row)
+    row:GetScript("OnLeave")(row)
+    GameTooltip.AddDoubleLine = addLine
+    assert(status:find("Missing") and status:find("Last cast: Out of range"))
+    click(row, "RightButton")
+    A_Admin.FireEvent("UNIT_SPELLCAST_SENT", "player", row.target, "Cast-2", 20217)
+    A_Admin.FireEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-2", 20217)
+    tick(tracker, .01)
+    assert(not row.task.queue and not row.task.missing[1].failure)
     local lockdown = InCombatLockdown
     InCombatLockdown = function() return true end
     A_Admin.FireEvent("PLAYER_REGEN_DISABLED")

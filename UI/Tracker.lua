@@ -41,6 +41,58 @@ local states = {
     dead = "Dead", unassigned = "Unassigned",
 }
 
+-- Local range errors can arrive without a cast GUID. Only associate those
+-- with the frame of a tracker click; later results must match a sent cast.
+local click, sent, result, failure
+local function resetClicks()
+    click, sent, result, failure = nil, nil, nil, nil
+end
+
+local function trackClick(row, button)
+    if suspended or InCombatLockdown() or row.reason or not row.task or not row.task.class then return end
+    local spell = row:GetAttribute(button == "RightButton" and "spell2" or "spell1")
+    if spell then
+        click = { row = row, member = row.member, spell = spell, assignment = row.task.spell }
+    end
+end
+
+local function castFailure(message)
+    if issecretvalue(message) or not message then return end
+    if message == SPELL_FAILED_OUT_OF_RANGE or message == ERR_OUT_OF_RANGE then return "Out of range" end
+    if message == SPELL_FAILED_LINE_OF_SIGHT then return "Line of sight" end
+    if message == SPELL_FAILED_BAD_TARGETS then return "Invalid target" end
+    -- These failures won't benefit from trying a different player.
+    if message == SPELL_FAILED_NOT_READY or message == SPELL_FAILED_NO_POWER
+        or message == ERR_OUT_OF_MANA or message == SPELL_FAILED_SPELL_IN_PROGRESS then return false end
+end
+
+local function castEvent(event, unit, ...)
+    if suspended or InCombatLockdown() or not (click or sent or result) then return end
+    if event == "UI_ERROR_MESSAGE" then
+        local reason = castFailure(...)
+        if reason ~= nil then failure = reason end
+        return
+    end
+    if issecretvalue(unit) or unit ~= "player" then return end
+    if event == "UNIT_SPELLCAST_SENT" then
+        local name, guid, spell = ...
+        if not click or issecretvalue(name) or issecretvalue(guid) or issecretvalue(spell) then return end
+        if guid and spell == click.spell and (name == click.member.name or name == click.member.display) then
+            click.guid = guid
+            sent = click
+        end
+        return
+    end
+    local guid, spell = ...
+    if issecretvalue(guid) or issecretvalue(spell) then return end
+    if sent and sent.guid == guid and sent.spell == spell then
+        result, sent = sent, nil
+        result.success = event == "UNIT_SPELLCAST_SUCCEEDED"
+    elseif click and not click.guid and click.spell == spell and event == "UNIT_SPELLCAST_FAILED" then
+        result, click = click, nil
+    end
+end
+
 local function details(row)
     local task = row.task
     if not task then return end
@@ -54,6 +106,9 @@ local function details(row)
         if buff.expiresAt and buff.expiresAt > 0 then
             local color = buff.status == "expiring" and "|cffffcf55" or "|cff87dc94"
             status = color .. timeLeft(buff.expiresAt, GetTime()) .. "|r"
+        end
+        if target.failure then
+            status = status .. " · |cffff9977Last cast: " .. target.failure .. "|r"
         end
         local icon = target.spell and ("|T%s:14|t "):format(UI.Spell(target.spell)) or ""
         if buff.visibilityBlock and buff.status ~= buff.visibilityBlock then
@@ -84,6 +139,7 @@ local rowTexture = "Interface\\AddOns\\BetterPallyPower\\Media\\TrackerRow.tga"
 local function rowFrame()
     local row = CreateFrame("Button", nil, panel, "SecureActionButtonTemplate")
     row:SetSize(width, rowHeight)
+    row:SetScript("PreClick", trackClick)
     row:RegisterForClicks("LeftButtonDown", "LeftButtonUp", "RightButtonDown", "RightButtonUp")
     local background = row:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints()
@@ -158,14 +214,14 @@ local function configure(row, task, view)
             return "Waiting for a readable target."
         end
     end
-    row.target = member.name
+    row.target, row.member = member.name, member
     bind(row, unit, left.id, right and right.id)
 end
 
 -- Keep the cast target first and leave a five-pixel gap before the spell icon.
 local nameWidth = width - 41 - 5 - 22 - 6
 local function showNames(row, task)
-    local targets = #task.missing > 0 and task.missing or task.expiring
+    local targets = task.queue or (#task.missing > 0 and task.missing or task.expiring)
     local warning = row.depleted and "|cffff9977No symbols|r" or ""
     local suffix = row.depleted and "  " .. warning or ""
     local names, best = "", nil
@@ -188,6 +244,9 @@ local function showNames(row, task)
 end
 
 local function draw(row, task, now, view, symbols)
+    if not view.demo and task.class and row.task and row.task.queue then
+        addon.UpdateCastQueue(task, row.task.queue)
+    end
     row.task, row.symbols = task, symbols
     row.reason = configure(row, task, view)
     if row.reason then bind(row, nil, nil, nil) end
@@ -247,6 +306,7 @@ local function allowed(view)
 end
 
 local function hidePanel()
+    resetClicks()
     for _, row in ipairs(panel.stack) do
         disarm(row)
         row.progress = 0
@@ -340,6 +400,7 @@ end
 local function refresh()
     if not enabled or suspended or InCombatLockdown() or panel.dragging then return end
     local view, now = addon.View(), GetTime()
+    if view.demo then resetClicks() end
     if not allowed(view) then
         if panel:IsShown() then hidePanel() end
         return
@@ -360,6 +421,24 @@ local function refresh()
     syncRows(tasks, now, view, symbols)
     layout(0)
     updateControls()
+end
+
+-- Wait until the frame boundary so the error and cast events can arrive
+-- in either order, and never rebind the secure button inside its click.
+local function finishClick()
+    local attempt, reason = result or (failure and click), failure
+    click, result, failure = nil, nil, nil
+    if not attempt or suspended or InCombatLockdown() then return end
+    if attempt == sent then sent = nil end
+    local row = attempt.row
+    if not row.task or row.reason or row.member.id ~= attempt.member.id
+        or row.task.spell ~= attempt.assignment then return end
+    if attempt.success then
+        if row.task.queue then row.task.queue[1].failure = nil end
+    elseif reason ~= false then
+        addon.RotateCastTarget(row.task, reason or "Cast failed")
+    end
+    refresh()
 end
 
 local function shortcut(title, action)
@@ -424,6 +503,7 @@ local function create()
     end)
     handle:SetScript("OnDragStop", stopDrag)
     panel:SetScript("OnUpdate", function(self, dt)
+        if click or result or failure ~= nil then finishClick() end
         if self.animating and not self.dragging and not suspended and not InCombatLockdown() then
             layout(dt or 0)
         end
@@ -431,8 +511,12 @@ local function create()
     end)
 
     driver = CreateFrame("Frame")
-    driver:SetScript("OnEvent", function(_, event)
+    driver:SetScript("OnEvent", function(_, event, ...)
         if event == "BAG_UPDATE_DELAYED" then return refresh() end
+        if event ~= "PLAYER_REGEN_DISABLED" and event ~= "PLAYER_REGEN_ENABLED" then
+            return castEvent(event, ...)
+        end
+        resetClicks()
         suspended = event == "PLAYER_REGEN_DISABLED"
         if not suspended and not InCombatLockdown() then
             stopDrag()
@@ -462,6 +546,10 @@ function UI.ApplyTrackerSettings()
         driver:RegisterEvent("PLAYER_REGEN_DISABLED")
         driver:RegisterEvent("PLAYER_REGEN_ENABLED")
         driver:RegisterEvent("BAG_UPDATE_DELAYED")
+        driver:RegisterEvent("UI_ERROR_MESSAGE")
+        driver:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
+        driver:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", "player")
+        driver:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
         driver:Show()
         refresh()
     elseif panel then
