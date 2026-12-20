@@ -325,10 +325,8 @@ local function updateControls()
     local hover = panel.dragging or panel:IsMouseOver() == true
     local db = addon.settings
     if panel.handle:IsShown() ~= hover then panel.handle:SetShown(hover) end
-    local assignments = hover and db.trackerAssignments
-    local settings = hover and db.trackerSettings
-    if panel.assignments:IsShown() ~= assignments then panel.assignments:SetShown(assignments) end
-    if panel.settings:IsShown() ~= settings then panel.settings:SetShown(settings) end
+    local showCog = hover and db.trackerSettings
+    if panel.cog:IsShown() ~= showCog then panel.cog:SetShown(showCog) end
 end
 
 local duration, stagger = .17, .05
@@ -416,8 +414,7 @@ local function refresh()
         frame:SetPoint(anchor, panel, anchor, x, 0)
     end
     place(panel.handle, (width - panel.handle:GetWidth()) / 2)
-    place(panel.assignments, 5)
-    place(panel.settings, width - panel.settings:GetWidth() - 3)
+    place(panel.cog, width - panel.cog:GetWidth() - 3)
     syncRows(tasks, now, view, symbols)
     layout(0)
     updateControls()
@@ -469,29 +466,27 @@ local function create()
     panel:Hide()
     panel.rows, panel.cache, panel.byKey, panel.stack = {}, {}, {}, {}
     position(panel)
-    panel.assignments = shortcut("Assignments", UI.Toggle)
-    panel.assignments.icon:SetTexture(626003)
-    panel.settings = shortcut("Settings", UI.OpenSettings)
+    panel.cog = shortcut("Open Assignments", function() UI.Open("assignments") end)
     -- The unframed gear occupies only the center half of the atlas.
-    panel.settings.icon:SetAtlas("GM-icon-settings")
-    panel.settings.icon:SetSize(42, 42)
-    panel.settings.icon:SetVertexColor(1, .82, .32)
+    panel.cog.icon:SetAtlas("GM-icon-settings")
+    panel.cog.icon:SetSize(42, 42)
+    panel.cog.icon:SetVertexColor(1, .82, .32)
 
     local handle = CreateFrame("Button", nil, panel)
     panel.handle = handle
     handle:SetSize(48, 26)
-    local grip = UI.Fill(handle, .02, .02, .02, .45)
-    grip:ClearAllPoints()
-    grip:SetPoint("CENTER")
-    grip:SetSize(34, 15)
-    for x = -10, 10, 5 do
-        for y = -2, 2, 4 do
-            local dot = handle:CreateTexture(nil, "ARTWORK")
-            dot:SetColorTexture(1, .84, .45, .95)
-            dot:SetSize(3, 2)
-            dot:SetPoint("CENTER", x, y)
-        end
+    for y = -3, 3, 6 do
+        local ridge = handle:CreateTexture(nil, "ARTWORK")
+        ridge:SetTexture(rowTexture)
+        ridge:SetSize(22, 3)
+        ridge:SetPoint("CENTER", 0, y)
+        ridge:SetGradient("VERTICAL", CreateColor(.47, .32, .16, 1), CreateColor(1, .83, .49, 1))
     end
+    local highlight = handle:CreateTexture(nil, "HIGHLIGHT")
+    highlight:SetTexture(rowTexture)
+    highlight:SetSize(34, 17)
+    highlight:SetPoint("CENTER")
+    highlight:SetVertexColor(1, .83, .49, .15)
     handle.tip = "Drag to move tracker"
     UI.Hover(handle)
     handle:RegisterForDrag("LeftButton")

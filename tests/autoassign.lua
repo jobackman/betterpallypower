@@ -34,7 +34,7 @@ test("Auto Assign drafts support clear, scroll and selection; cancel and apply s
     assertEquals("KINGS", cell.value)
     assert(not warrior.value and not warrior.proposal:IsShown())
     assert(not frame.rows[4].aura.warning:IsShown())
-    assert(frame.info:GetText():find("overrides: 2"))
+    assertEquals("Overrides: 2", frame.overrideHover.label:GetText())
     frame:Hide()
     command("demo")
     assert(not cell.value)

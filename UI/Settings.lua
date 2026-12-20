@@ -5,7 +5,7 @@ local page
 local defaults = {
     trackerEnabled = false, trackerSolo = true, trackerParty = true,
     trackerRaid = true, trackerBG = true,
-    trackerUp = false, trackerClassColors = true, trackerAssignments = true, trackerSettings = true,
+    trackerUp = false, trackerClassColors = true, trackerSettings = true,
     trackerFury = false, preferNormal = false, hideMinimap = false,
 }
 
@@ -19,33 +19,60 @@ function UI.SyncSettings()
     fury.Text:SetText(learned and "Righteous Fury reminder" or "|cff999999Righteous Fury (not learned)|r")
     page.syncing = true
     for key, slider in pairs(page.sliders) do
-        slider:SetValue(addon.settings[key])
-        slider.updateLabel(addon.settings[key])
+        local value = addon.settings[key]
+        slider:SetValue(value)
+        if not slider.input:HasFocus() then slider.input:SetText(tostring(value)) end
     end
     page.syncing = nil
 end
 
-local function slider(key, title, x, low, high, default, suffix)
+local function slider(key, title, x, low, high, default)
+    local function clamp(n)
+        return math.max(low, math.min(high, math.floor(n + .5)))
+    end
     local value = addon.settings[key]
-    if type(value) ~= "number" or not (value >= low and value <= high) then value = default end
-    addon.settings[key] = math.floor(value + .5)
+    if type(value) ~= "number" or value ~= value then value = default end
+    addon.settings[key] = clamp(value)
+
+    UI.Label(page, "GameFontHighlight", "TOPLEFT", x, -234, title)
     local bar = CreateFrame("Slider", nil, page, "UISliderTemplate")
     bar:SetPoint("TOPLEFT", x, -253)
-    bar:SetSize(178, 17)
+    bar:SetSize(124, 17)
     bar:SetMinMaxValues(low, high)
     bar:SetValueStep(1)
     bar:SetObeyStepOnDrag(true)
     bar:EnableMouseWheel(true)
     bar:SetScript("OnMouseWheel", function(self, delta)
         if InCombatLockdown() then return end
-        self:SetValue(math.max(low, math.min(high, self:GetValue() + delta)))
+        self:SetValue(clamp(self:GetValue() + delta))
     end)
-    local label = UI.Label(page, "GameFontHighlight", "TOPLEFT", x, -234)
-    bar.updateLabel = function(n) label:SetText(title .. ": " .. n .. suffix) end
-    bar:SetScript("OnValueChanged", function(self, n)
+
+    local input = CreateFrame("EditBox", nil, page, "InputBoxTemplate")
+    bar.input = input
+    input:SetPoint("LEFT", bar, "RIGHT", 12, 0)
+    input:SetSize(47, 21)
+    input:SetAutoFocus(false)
+    input:SetNumeric(true)
+    input:SetJustifyH("CENTER")
+    local function reset(self)
+        self:SetText(tostring(addon.settings[key]))
+    end
+    input:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    input:SetScript("OnEditFocusLost", reset)
+    input:SetScript("OnEscapePressed", input.ClearFocus)
+    input:SetScript("OnHide", input.ClearFocus)
+    input:SetScript("OnEnterPressed", function(self)
+        local n = tonumber(self:GetText())
+        self:ClearFocus()
+        reset(self)
+        if n and not InCombatLockdown() then bar:SetValue(clamp(n)) end
+    end)
+
+    bar:SetScript("OnValueChanged", function(_, n)
         if page.syncing then return end
+        input:ClearFocus()
         if InCombatLockdown() then return UI.SyncSettings() end
-        addon.settings[key] = math.floor(n + .5)
+        addon.settings[key] = clamp(n)
         UI.ApplyTrackerSettings()
     end)
     page.sliders[key] = bar
@@ -81,7 +108,7 @@ end
 
 function UI.InitSettings()
     addon.settings.trackerSeal = nil
-    addon.settings.trackerLocked, addon.settings.trackerKeepIcons = nil, nil
+    addon.settings.trackerLocked, addon.settings.trackerKeepIcons, addon.settings.trackerAssignments = nil, nil, nil
     for key, value in pairs(defaults) do
         if type(addon.settings[key]) ~= "boolean" then addon.settings[key] = value end
     end
@@ -110,15 +137,14 @@ function UI.InitSettings()
     UI.Label(page, "GameFontHighlightSmall", "TOPLEFT", 35, -207,
         "Hover over the tracker and drag the center grip to move it.")
 
-    slider("trackerScale", "Scale", 12, 60, 150, 100, "%")
-    slider("trackerOpacity", "Background opacity", 218, 0, 100, 100, "%")
-    slider("rebuffSeconds", "Rebuff before", 424, 0, 300, 120, "s")
-    UI.Label(page, "GameFontHighlightSmall", "TOPLEFT", 12, -271,
-        "Scroll over a slider to adjust it one step at a time.")
+    slider("trackerScale", "Scale (%)", 12, 60, 150, 100)
+    slider("trackerOpacity", "Background opacity (%)", 218, 0, 100, 100)
+    slider("rebuffSeconds", "Rebuff before (seconds)", 424, 0, 3600, 120)
+    UI.Label(page, "GameFontHighlightSmall", "TOPLEFT", 12, -274,
+        "Drag or scroll a slider, or type a value and press Enter.")
 
-    section("Tracker shortcuts on hover", 286)
-    check("trackerAssignments", "Assignments", 8, 309)
-    check("trackerSettings", "Settings", 214, 309)
+    section("Tracker controls", 289)
+    check("trackerSettings", "Show Assignments shortcut on hover", 8, 312)
     section("Casting", 346)
     check("preferNormal", "Swap blessing clicks (normal left, greater right)", 8, 369)
     check("trackerFury", "Righteous Fury reminder", 8, 396)

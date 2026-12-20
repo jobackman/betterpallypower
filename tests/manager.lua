@@ -29,6 +29,11 @@ test("Free Assignment uses the active profile and stays read-only in Demo", func
     local old = profile[key] == true
     assert(free:IsVisible() and free:IsEnabled(), free.detail)
     assertEquals("Free Assignment", free.Text:GetText())
+    local _, freeY = free:GetCenter()
+    local _, autoY = frame.auto:GetCenter()
+    assertEquals(autoY, freeY)
+    assert(free.Text:GetRight() < frame.auto:GetLeft())
+    assert(frame.preview:GetTop() < frame.matrix:GetBottom())
     assert((free:GetChecked() == true) == old)
     free:Click()
     assert((profile[key] == true) ~= old, "click did not change permission")
@@ -57,6 +62,32 @@ test("demo displays four paladins and clears stale cells when returning live", f
     command("demo")
     assert(not frame.rows[4]:IsShown())
     assert(frame.mode:GetText() ~= "Demo raid")
+    frame:Hide()
+end)
+
+test("the header hover lists current overrides by caster and clears on tab change", function()
+    command("demo")
+    local frame = BetterPallyPowerFrame
+    local hover = frame.overrideHover
+    assert(hover:IsVisible() and hover:GetBottom() > frame.matrix:GetTop())
+    assertEquals("Overrides: 2", hover.label:GetText())
+    hover:GetScript("OnEnter")(hover)
+    assert(GameTooltip:IsOwned(hover))
+    assert(hover.detail:find("Rowan Vale") and hover.detail:find("Alden: Blessing of Sacrifice")
+        and hover.detail:find("Iris: Blessing of Sacrifice"))
+
+    frame.headers[1]:Click()
+    local menu = BetterPallyPowerMenu
+    menu.buttons[1]:Click() -- Alden
+    menu.child.buttons[3]:Click() -- Rowan Vale
+    local spells = menu.child.child
+    spells.buttons[#spells.entries]:Click() -- Clear
+    assertEquals("Overrides: 1", hover.label:GetText())
+    assert(not hover.detail:find("Alden") and hover.detail:find("Iris"))
+
+    hover:GetScript("OnEnter")(hover)
+    frame.settings:Click()
+    assert(not hover:IsVisible() and not GameTooltip:IsShown())
     frame:Hide()
 end)
 

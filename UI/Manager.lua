@@ -177,6 +177,38 @@ local function updateFreeAssignment(frame)
         .. (reason and "\n\n" .. reason or "")
 end
 
+local function showOverrides(hover)
+    GameTooltip:SetOwner(hover, "ANCHOR_RIGHT")
+    GameTooltip:SetText(hover.tip)
+    GameTooltip:AddLine(hover.detail, 1, 1, 1)
+    GameTooltip:Show()
+end
+
+local function hideOverrides(hover)
+    if GameTooltip:IsOwned(hover) then GameTooltip:Hide() end
+end
+
+local function overrideSummary(roster, assignments)
+    local count, groups = 0, {}
+    for _, paladin in ipairs(roster.paladins) do
+        local assignment = assignments[paladin.id]
+        local lines = {}
+        for id, blessing in pairs(assignment and assignment.overrides or {}) do
+            local target = roster.byID[id]
+            if target then
+                local _, name = UI.Spell(blessing)
+                lines[#lines + 1] = target.name .. ": " .. name
+            end
+        end
+        if #lines > 0 then
+            table.sort(lines)
+            count = count + #lines
+            groups[#groups + 1] = "|cffffd100" .. paladin.name .. "|r\n" .. table.concat(lines, "\n")
+        end
+    end
+    return count, count > 0 and table.concat(groups, "\n\n") or "No player overrides."
+end
+
 local function refresh(frame)
     local view = addon.View()
     local plan = frame.plan
@@ -205,6 +237,8 @@ local function refresh(frame)
     frame.auto:SetShown(not settings and not plan)
     frame.refresh:SetShown(not settings and not plan)
     frame.preview:SetShown(not plan)
+    frame.info:SetPoint("BOTTOMLEFT", plan and 17 or 115, 12)
+    frame.overrideHover:SetShown(not settings and not plan)
     frame.apply:SetShown(not settings and plan ~= nil)
     frame.cancel:SetShown(not settings and plan ~= nil)
     frame.preview:SetText(view.demo and "Exit Demo" or "Demo")
@@ -221,7 +255,7 @@ local function refresh(frame)
     end
 
     local warnings = addon.AssignmentWarnings(roster, view.assignments)
-    local counts, overrides = {}, 0
+    local counts = {}
     for _, member in ipairs(roster.members) do
         counts[member.class] = (counts[member.class] or 0) + 1
     end
@@ -235,12 +269,6 @@ local function refresh(frame)
             missing and ("%d of %d: %s"):format(#missing, counts[class], table.concat(missing, ", ")))
         if counts[class] and not plan then header.detail = header.detail .. "\nClick to manage player overrides." end
     end
-    for _, paladin in ipairs(roster.paladins) do
-        local assignment = view.assignments[paladin.id]
-        if assignment then
-            for _ in pairs(assignment.overrides) do overrides = overrides + 1 end
-        end
-    end
     for i = 1, visible do
         local row = frame.rows[i] or makeRow(frame.matrix, i)
         frame.rows[i] = row
@@ -249,10 +277,7 @@ local function refresh(frame)
     end
     for i = visible + 1, #frame.rows do frame.rows[i]:Hide() end
     frame.empty:SetShown(count == 0)
-    local status = ("Player overrides: %d"):format(overrides)
-    if count > maxRows then
-        status = status .. ("   |   Rows %d-%d/%d"):format(frame.offset + 1, frame.offset + visible, count)
-    end
+    local status = ""
     if plan then
         frame.apply:SetEnabled(not plan.applying and #plan.edits > 0)
         frame.cancel:SetText(plan.applying and "Stop" or "Cancel")
@@ -260,6 +285,17 @@ local function refresh(frame)
         status = #plan.edits == 0 and "No changes to apply"
             or ("%d changes in gold  •  X = clear"):format(#plan.edits)
         if plan.missing > 0 then status = status .. ("  •  %d missing reports"):format(plan.missing) end
+    else
+        local overrides, detail = overrideSummary(roster, view.assignments)
+        local summary = ("Overrides: %d"):format(overrides)
+        local hover = frame.overrideHover
+        local changed = hover.detail ~= detail or hover.tip ~= summary
+        hover.tip, hover.detail = summary, detail
+        hover.label:SetText(summary)
+        if changed and GameTooltip:IsOwned(hover) then showOverrides(hover) end
+        if count > maxRows then
+            status = ("Rows %d-%d/%d"):format(frame.offset + 1, frame.offset + visible, count)
+        end
     end
     frame.info:SetText(status)
 end
@@ -312,7 +348,6 @@ local function create()
     local free = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
     frame.free = free
     free:SetSize(28, 28)
-    free:SetPoint("TOPLEFT", 365, -26)
     free.Text:SetText("Free Assignment")
     free.Text:SetFontObject(GameFontHighlight)
     free:SetHitRectInsets(0, -free.Text:GetStringWidth(), 0, 0)
@@ -351,11 +386,19 @@ local function create()
         frame.headers[i] = header
     end
     frame.empty = UI.Label(inset, "GameFontHighlight", "TOP", 0, -68, "No paladins in your group.")
-    frame.info = UI.Label(frame, "GameFontHighlight", "BOTTOMLEFT", 17, 12)
-    frame.preview = UI.Button(frame, 100, "Demo", function() SlashCmdList.BETTERPALLYPOWER("demo") end)
-    frame.preview:SetPoint("BOTTOMRIGHT", -11, 8)
+    frame.info = UI.Label(frame, "GameFontHighlight", "BOTTOMLEFT", 115, 12)
+    frame.overrideHover = CreateFrame("Frame", nil, frame)
+    frame.overrideHover.label = UI.Label(frame.overrideHover, "GameFontHighlight", "CENTER", 0, 0)
+    frame.overrideHover:SetPoint("TOP", 0, -31)
+    frame.overrideHover:SetSize(110, 20)
+    frame.overrideHover:EnableMouse(true)
+    frame.overrideHover:SetScript("OnEnter", showOverrides)
+    frame.overrideHover:SetScript("OnLeave", hideOverrides)
+    frame.overrideHover:SetScript("OnHide", hideOverrides)
+    frame.preview = UI.Button(frame, 92, "Demo", function() SlashCmdList.BETTERPALLYPOWER("demo") end)
+    frame.preview:SetPoint("BOTTOMLEFT", 11, 8)
     frame.refresh = UI.Button(frame, 100, "Refresh", function() SlashCmdList.BETTERPALLYPOWER("refresh") end)
-    frame.refresh:SetPoint("RIGHT", frame.preview, "LEFT", -5, 0)
+    frame.refresh:SetPoint("BOTTOMRIGHT", -11, 8)
     frame.auto = UI.Button(frame, 108, "Auto Assign", function()
         GameTooltip:Hide()
         UI.CloseMenu()
@@ -365,6 +408,7 @@ local function create()
         refresh(frame)
     end)
     frame.auto:SetPoint("RIGHT", frame.refresh, "LEFT", -5, 0)
+    free:SetPoint("RIGHT", frame.auto, "LEFT", -free.Text:GetStringWidth() - 12, 0)
     frame.auto.tip = "Preview automatic assignments"
     frame.auto.detail = "Use known spells for editable paladins. Keeps player overrides. Refresh first to request spell reports."
     UI.Hover(frame.auto)

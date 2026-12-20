@@ -40,8 +40,8 @@ test("tabs preserve demo edits and preview tracker changes without arming casts"
     local plan = assert(frame.plan)
     command("settings")
     assert(page:IsVisible() and not frame.apply:IsVisible())
-    tracker.assignments:Click()
-    assert(frame.plan == plan and frame.apply:IsVisible())
+    tracker.cog:Click()
+    assert(frame.plan == plan and frame.apply:IsVisible() and not page:IsVisible())
     frame.cancel:Click()
     frame.settings:Click()
     frame.preview:Click()
@@ -64,23 +64,37 @@ test("Blizzard AddOns launcher opens the manager on Settings", function()
     BetterPallyPowerFrame:Hide()
 end)
 
-test("mouse wheel adjusts each slider by one and respects limits and combat", function()
+test("tracker sliders and typed values stay in sync and respect limits and combat", function()
     command("settings")
     local sliders = BetterPallyPowerSettings.sliders
-    for _, setting in ipairs({{"trackerScale", 60, 150}, {"trackerOpacity", 0, 100}, {"rebuffSeconds", 0, 300}}) do
+    for _, setting in ipairs({{"trackerScale", 60, 150}, {"trackerOpacity", 0, 100}, {"rebuffSeconds", 0, 3600}}) do
         local key, low, high = unpack(setting)
         local bar, original = sliders[key], BetterPallyPowerDB[key]
         local scroll = assert(bar:GetScript("OnMouseWheel"))
+        local input = bar.input
+        local function typeValue(value, script)
+            input:SetFocus()
+            input:SetText(tostring(value))
+            input:GetScript(script)(input)
+        end
         local function expect(n)
             assertEquals(n, bar:GetValue())
             assertEquals(n, BetterPallyPowerDB[key])
+            assertEquals(tostring(n), input:GetText())
         end
         bar:SetValue(low)
         scroll(bar, -1)
         expect(low)
         scroll(bar, 1)
         expect(low + 1)
-        bar:SetValue(high)
+        local middle = math.floor((high + low) / 2)
+        typeValue(middle, "OnEnterPressed")
+        expect(middle)
+        typeValue(low, "OnEscapePressed")
+        expect(middle)
+        typeValue("", "OnEnterPressed")
+        expect(middle)
+        typeValue(high + 1, "OnEnterPressed")
         scroll(bar, 1)
         expect(high)
         scroll(bar, -1)
@@ -88,6 +102,7 @@ test("mouse wheel adjusts each slider by one and respects limits and combat", fu
         local lockdown = InCombatLockdown
         InCombatLockdown = function() return true end
         scroll(bar, -1)
+        typeValue(low, "OnEnterPressed")
         InCombatLockdown = lockdown
         expect(high - 1)
         bar:SetValue(original)
@@ -105,7 +120,7 @@ local function trackGradient(texture)
     return stops, function() texture.SetGradient = original end
 end
 
-test("settings and tracker shortcuts control visibility, anchor and hover controls", function()
+test("settings and tracker hover controls respect visibility and anchor", function()
     command("settings")
     local page = BetterPallyPowerSettings
     local boxes = page.checks
@@ -118,19 +133,15 @@ test("settings and tracker shortcuts control visibility, anchor and hover contro
     local hovering = true
     tracker.IsMouseOver = function() return hovering end
     tracker:GetScript("OnUpdate")(tracker)
-    assert(tracker:IsShown() and tracker.assignments:IsShown() and tracker.settings:IsShown())
-    assert(tracker.settings:GetLeft() > tracker.assignments:GetRight() + 100)
-    tracker.assignments:Click()
-    assert(BetterPallyPowerFrame:IsShown())
-    tracker.assignments:Click()
-    tracker.settings:Click()
-    assert(page:IsVisible())
-    boxes.trackerAssignments:Click()
-    assert(not tracker.assignments:IsShown() and tracker.settings:IsShown())
+    assert(tracker:IsShown() and tracker.handle:IsShown() and tracker.cog:IsShown())
+    assert(not tracker.assignments and not boxes.trackerAssignments)
+    assert(tracker.cog:GetLeft() > tracker.handle:GetRight())
+    tracker.cog:Click()
+    assert(BetterPallyPowerFrame.matrix:IsVisible() and not page:IsVisible())
+    command("settings")
     boxes.trackerSettings:Click()
-    assert(not tracker.settings:IsShown() and not tracker.assignments:IsShown())
+    assert(tracker.handle:IsShown() and not tracker.cog:IsShown())
     boxes.trackerSettings:Click()
-    boxes.trackerAssignments:Click()
     restore()
     BetterPallyPowerFrame:Hide()
 
@@ -173,20 +184,19 @@ test("settings and tracker shortcuts control visibility, anchor and hover contro
     restoreTint()
     boxes.trackerUp:Click()
     assertEquals("BOTTOMLEFT", tracker:GetPoint())
-    assertEquals("BOTTOMLEFT", tracker.settings:GetPoint())
+    assertEquals("BOTTOMLEFT", tracker.cog:GetPoint())
     assertEquals("BOTTOMLEFT", tracker.rows[1]:GetPoint())
-    assert(tracker.rows[1]:GetBottom() > tracker.settings:GetBottom())
+    assert(tracker.rows[1]:GetBottom() > tracker.cog:GetBottom())
     local bottom = tracker.rows[1]:GetBottom()
     assert(tracker.rows[2]:GetBottom() > tracker.rows[1]:GetTop())
-    assert(tracker.handle:IsShown() and tracker.handle:GetLeft() > tracker.assignments:GetRight())
+    assert(tracker.handle:IsShown() and tracker.handle:GetRight() < tracker.cog:GetLeft())
     hovering = false
     tracker:GetScript("OnUpdate")(tracker)
-    assert(not tracker.handle:IsShown() and not tracker.settings:IsShown() and not tracker.assignments:IsShown())
+    assert(not tracker.handle:IsShown() and not tracker.cog:IsShown())
     assertEquals(bottom, tracker.rows[1]:GetBottom())
     hovering = true
     boxes.trackerSettings:Click()
-    boxes.trackerAssignments:Click()
-    assert(tracker.handle:IsShown() and not tracker.settings:IsShown() and not tracker.assignments:IsShown())
+    assert(tracker.handle:IsShown() and not tracker.cog:IsShown())
     tracker.handle:GetScript("OnDragStart")(tracker.handle)
     hovering = false
     tracker:GetScript("OnUpdate")(tracker)
@@ -196,7 +206,6 @@ test("settings and tracker shortcuts control visibility, anchor and hover contro
     tracker.IsMouseOver = original
     command("tracker reset")
     boxes.trackerSettings:Click()
-    boxes.trackerAssignments:Click()
     boxes.trackerRaid:Click()
     assert(not tracker:IsShown())
     boxes.trackerRaid:Click()
