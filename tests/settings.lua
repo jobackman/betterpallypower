@@ -158,7 +158,7 @@ test("settings and tracker hover controls respect visibility and anchor", functi
     sliders.rebuffSeconds:SetValue(60)
     assertEquals(1.25, tracker:GetScale())
     assertEquals(.275, background.left)
-    assertEquals(.275, background.right)
+    assertEquals(.08, background.right)
     assertEquals(.1, tint.left)
     assertEquals(0, tint.right)
     assertEquals(60, BetterPallyPowerDB.rebuffSeconds)

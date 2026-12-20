@@ -257,13 +257,10 @@ local function draw(row, task, now, view, symbols)
     -- Apply opacity to the gradient stops themselves so both background layers fade.
     if row.colored ~= colored or row.opacity ~= opacity then
         row.tint:SetShown(colored)
-        if colored then
-            local base = CreateColor(.015, .02, .03, .55 * opacity)
-            row.background:SetGradient("HORIZONTAL", base, base)
-        else
-            row.background:SetGradient("HORIZONTAL", CreateColor(0, 0, 0, .72 * opacity),
-                CreateColor(0, 0, 0, .16 * opacity))
-        end
+        -- The tint adds opacity on the left but fades out completely on the right.
+        local left = colored and CreateColor(.015, .02, .03, .55 * opacity)
+            or CreateColor(0, 0, 0, .72 * opacity)
+        row.background:SetGradient("HORIZONTAL", left, CreateColor(0, 0, 0, .16 * opacity))
     end
     if row.color ~= color or row.opacity ~= opacity then
         row.tint:SetGradient("HORIZONTAL", CreateColor(color.r, color.g, color.b, .2 * opacity),
