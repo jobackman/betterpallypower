@@ -42,6 +42,90 @@ local function copy(t)
     return result
 end
 
+-- Reassign the already-selected blessings across casters, never trading away
+-- a higher-priority blessing. Prefer fewer types per caster, then concentrate
+-- primary assignments on fewer casters, then preserve existing cells.
+local function specialize(columns, paladins)
+    local loads, counts = {}, {}
+    for _, p in ipairs(paladins) do loads[p.id], counts[p.id] = 0, {} end
+    local function count(picks, delta)
+        for c, spell in pairs(picks) do
+            loads[c.id] = loads[c.id] + delta
+            local row = counts[c.id]
+            row[spell] = (row[spell] or 0) + delta
+        end
+    end
+    for _, column in ipairs(columns) do count(column.picks, 1) end
+
+    -- One unit of a higher objective outweighs the entire lower ones.
+    -- Class jobs are the unit of work: one Greater Blessing can cover a class.
+    local jobs = 0
+    for _, load in pairs(loads) do jobs = jobs + load end
+    local concentration = 2 * jobs + 1
+    local focus = (#columns * jobs + 1) * concentration
+    local function weight(c, spell)
+        local load = loads[c.id]
+        local same = counts[c.id][spell] or 0
+        local edits = c.current == spell and -1 or c.current == nil and 1 or 0
+        -- Concentrate each spell on the same primary caster across classes.
+        return (2 * same + 1) * concentration - (load > 0 and same == 0 and focus or 0) - edits
+    end
+
+    local function improve(column)
+        local picks, spells = column.picks, column.spells
+        if #spells == 0 then return end
+        count(picks, -1)
+        local best, bestScore, choices = picks, 0, {}
+        for c, spell in pairs(picks) do bestScore = bestScore + weight(c, spell) end
+        for i, spell in ipairs(spells) do
+            local options = {}
+            for order, c in ipairs(column.candidates) do
+                if c.can[spell] then
+                    options[#options + 1] = { caster = c, score = weight(c, spell), order = order }
+                end
+            end
+            table.sort(options, function(a, b)
+                if a.score == b.score then return a.order < b.order end
+                return a.score > b.score
+            end)
+            choices[i] = options
+        end
+        -- For k spells, at most k-1 better candidates can be taken by
+        -- other spells. So we only need the top k options for each spell.
+        local trial = {}
+        local function search(i, score)
+            if i > #spells then
+                if score > bestScore then best, bestScore = copy(trial), score end
+                return
+            end
+            for j = 1, math.min(#spells, #choices[i]) do
+                local option = choices[i][j]
+                local c = option.caster
+                if not trial[c] then
+                    trial[c] = spells[i]
+                    search(i + 1, score + option.score)
+                    trial[c] = nil
+                end
+            end
+        end
+        search(1, 0)
+        column.picks = best
+        count(best, 1)
+        return best ~= picks
+    end
+
+    -- A change in one class can make a better swap possible in another.
+    -- Strict improvements keep existing assignments on ties and terminate.
+    local changed
+    repeat
+        changed = false
+        for _, column in ipairs(columns) do
+            if improve(column) then changed = true end
+        end
+    until not changed
+    return loads
+end
+
 local function rowCopy(row)
     row = row or {}
     return { classes = copy(row.classes), overrides = copy(row.overrides), aura = row.aura }
@@ -78,6 +162,61 @@ local function stage(plan, id, key, value)
         plan.changes[id][key] = edit
     end
     set(plan.assignments[id], key, value)
+end
+
+-- Only surplus casters get backup rows. Give each one a single blessing and
+-- prefer backing up class jobs that don't already have a backup.
+local function addBackups(plan, columns, online, primaryLoads)
+    for _, column in ipairs(columns) do
+        column.coverage, column.backed = {}, {}
+        for _, p in ipairs(online) do
+            local row = plan.assignments[p.id]
+            local spell = row.classes[column.key]
+            if spell then
+                local covered = column.coverage[spell] or {}
+                column.coverage[spell] = covered
+                for _, target in ipairs(column.targets) do
+                    if not row.overrides[target.id] then covered[target.id] = true end
+                end
+            end
+        end
+    end
+    for _, p in ipairs(online) do
+        local caps = plan.capabilities[p.id]
+        if primaryLoads[p.id] == 0 and caps and caps.blessings then
+            local row = plan.before[p.id]
+            local best, bestSpell, bestScore
+            for _, spell in ipairs(addon.blessings) do
+                if caps.blessings[spell] then
+                    local jobs, fresh, keep = {}, 0, 0
+                    for _, column in ipairs(columns) do
+                        local covered = column.coverage[spell]
+                        -- Don't propose a spell that isn't useful to this class,
+                        -- or back up a default that only reaches different targets.
+                        if covered and addon.Slot(priorities[column.key], spell) then
+                            for id in pairs(covered) do
+                                if not row.overrides[id] then
+                                    jobs[#jobs + 1] = column
+                                    if not column.backed[spell] then fresh = fresh + 1 end
+                                    if row.classes[column.key] == spell then keep = keep + 1 end
+                                    break
+                                end
+                            end
+                        end
+                    end
+                    local base = #columns + 1
+                    local score = (fresh * base + #jobs) * base + keep
+                    if #jobs > 0 and (not bestScore or score > bestScore) then
+                        best, bestSpell, bestScore = jobs, spell, score
+                    end
+                end
+            end
+            for _, column in ipairs(best or {}) do
+                stage(plan, p.id, column.key, bestSpell)
+                column.backed[bestSpell] = true
+            end
+        end
+    end
 end
 
 -- Capabilities are separate for each report type: an ASELF without a SELF
@@ -149,17 +288,29 @@ function addon.PlanAssignments(view, capabilities)
             end
         end
         local picks = match(spells, candidates)
-        for _, c in ipairs(candidates) do
-            local value = picks[c]
-            if value ~= c.current then stage(plan, c.id, key, value) end
+        local selected, covered = {}, {}
+        for _, spell in pairs(picks) do covered[spell] = true end
+        for _, spell in ipairs(spells) do
+            if covered[spell] then selected[#selected + 1] = spell end
         end
+        return { key = key, candidates = candidates, picks = picks, spells = selected, targets = targets }
     end
 
-    for _, class in ipairs(addon.classes) do
-        if classes[class] then distribute(class, priorities[class], online, classes[class]) end
+    local function stageColumn(column)
+        for _, c in ipairs(column.candidates) do
+            local value = column.picks[c]
+            if value ~= c.current then stage(plan, c.id, column.key, value) end
+        end
     end
+    local columns = {}
+    for _, class in ipairs(addon.classes) do
+        if classes[class] then columns[#columns + 1] = distribute(class, priorities[class], online, classes[class]) end
+    end
+    local primaryLoads = specialize(columns, online)
+    for _, column in ipairs(columns) do stageColumn(column) end
+    addBackups(plan, columns, online, primaryLoads)
     for i = 1, 8 do
-        if groups[i] then distribute("AURA", auras, groups[i]) end
+        if groups[i] then stageColumn(distribute("AURA", auras, groups[i])) end
     end
     return plan
 end

@@ -7,6 +7,8 @@ test("Auto Assign drafts support clear, scroll and selection; cancel and apply s
     assert(not cell.value and frame.headers[8].warning:IsShown())
     frame.auto:Click()
     assert(frame.plan and frame.apply:IsShown() and frame.cancel:IsShown())
+    assertEquals("KINGS", frame.rows[2].cells[1].value)
+    assertEquals("KINGS", frame.rows[4].cells[1].value)
     assertEquals("WISDOM", cell.value)
     assert(cell.proposal:IsShown() and not frame.headers[8].warning:IsShown())
     local count = #frame.plan.edits

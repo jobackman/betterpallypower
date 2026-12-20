@@ -145,7 +145,7 @@ local function drawRow(row, player, assignment, index, roster, warnings)
                 end
             end
         end
-        detail = warn(row.cells[i], detail, "Duplicate blessings",
+        detail = warn(row.cells[i], detail, "Overlapping blessings",
             conflicts and table.concat(conflicts, "\n"))
         spellCell(row.cells[i], key, detail)
         row.cells[i].count:SetText(list and #list or "")
