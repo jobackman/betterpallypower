@@ -45,7 +45,7 @@ local function details(row)
     local task = row.task
     if not task then return end
     GameTooltip:SetOwner(row, row:GetRight() * panel:GetScale() > UIParent:GetWidth() / 2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
-    GameTooltip:SetText(row.label:GetText())
+    GameTooltip:SetText(task.class and LOCALIZED_CLASS_NAMES_MALE[task.class] or row.label:GetText())
     local overrides
     for _, target in ipairs(task.targets or {}) do
         if target.override then overrides = true end
@@ -162,6 +162,31 @@ local function configure(row, task, view)
     bind(row, unit, left.id, right and right.id)
 end
 
+-- Keep the cast target first and leave a five-pixel gap before the spell icon.
+local nameWidth = width - 41 - 5 - 22 - 6
+local function showNames(row, task)
+    local targets = #task.missing > 0 and task.missing or task.expiring
+    local warning = row.depleted and "|cffff9977No symbols|r" or ""
+    local suffix = row.depleted and "  " .. warning or ""
+    local names, best = "", nil
+    for i, target in ipairs(targets) do
+        names = i == 1 and target.name or names .. ", " .. target.name
+        local more = i < #targets and " +" .. (#targets - i) or ""
+        local candidate = names .. more .. suffix
+        row.label:SetText(candidate)
+        if row.label:GetStringWidth() > nameWidth then break end
+        best = candidate
+    end
+    if not best then
+        best = targets[1].name .. suffix
+        row.label:SetText(best)
+        if row.label:GetStringWidth() > nameWidth then
+            best = row.depleted and warning or #targets .. " to buff"
+        end
+    end
+    row.label:SetText(best)
+end
+
 local function draw(row, task, now, view, symbols)
     row.task, row.symbols = task, symbols
     row.reason = configure(row, task, view)
@@ -191,7 +216,7 @@ local function draw(row, task, now, view, symbols)
     if task.class then
         row.icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
         row.icon:SetTexCoord(unpack(CLASS_ICON_TCOORDS[task.class]))
-        row.label:SetText(LOCALIZED_CLASS_NAMES_MALE[task.class] .. (row.depleted and "  |cffff9977No symbols|r" or ""))
+        showNames(row, task)
         row.spell:SetTexture(icon)
         local status = {}
         if #task.missing > 0 then status[1] = "|cffffb695" .. #task.missing .. " missing|r" end

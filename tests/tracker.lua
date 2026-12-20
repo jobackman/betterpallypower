@@ -19,6 +19,16 @@ test("buff reminders show a single interactive class list of actionable buffs", 
         assert(row:IsMouseClickEnabled() and not row:GetAttribute("type1") and not row:GetAttribute("type2"))
         assert(not seen[row.task.class])
         seen[row.task.class] = true
+        local targets = #row.task.missing > 0 and row.task.missing or row.task.expiring
+        local label = row.label:GetText()
+        local names = {}
+        for i, target in ipairs(targets) do
+            names[i] = target.name
+            local more = i < #targets and " +" .. (#targets - i) or ""
+            if label == table.concat(names, ", ") .. more then break end
+            assert(i < #targets, "Unexpected tracker label: " .. label)
+        end
+        assert(row.label:GetStringWidth() <= 128)
     end
     local first = tracker.rows[1]
     first:GetScript("OnEnter")(first)
