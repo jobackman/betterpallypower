@@ -26,6 +26,7 @@ Open **Settings** with `/bpp settings` or by right-clicking the minimap button, 
 - **Left-click** a class row for a Greater Blessing; **right-click** to buff one player with a normal blessing. You can swap the buttons in Settings. If the greater spell is unavailable, you're out of Symbols of Kings, or it would overwrite an individual exception, the tracker uses the normal blessing if known.
 - **Left-click** a missing aura to activate it. You can also enable an optional **Righteous Fury** reminder for yourself.
 - If a tracker cast fails, the player moves to the back of that class's queue. Hover to see the last failure beside their buff status. The next click tries the next player; nobody is skipped permanently.
+- Choose when to pause reminders: **Hide in rest areas**, **Hide on flight paths**, or **Hide when dead or a ghost**. Reminders resume automatically once none of the selected conditions apply. These options don’t affect demo previews.
 - Set the rebuff window (up to 60 minutes) and choose where the tracker appears: solo, party, raid, or battleground. Drag or scroll the settings sliders, or type an exact value and press Enter. Hover over the tracker to drag the center grip or click the cog to open Assignments. It hides in combat and when nothing needs attention. Players or buffs the client can't see won't trigger reminders.
 
 ## Quick commands

@@ -297,9 +297,18 @@ end
 local contexts = { solo = "trackerSolo", party = "trackerParty", raid = "trackerRaid" }
 
 local function allowed(view)
+    local db = addon.settings
+    if not view.demo then
+        if db.trackerHideResting and IsResting() then return false end
+        if db.trackerHideTaxi and UnitOnTaxi("player") then return false end
+        if db.trackerHideDead then
+            local dead = UnitIsDeadOrGhost("player")
+            if not issecretvalue(dead) and dead then return false end
+        end
+    end
     local _, instance = IsInInstance()
     local key = not view.demo and instance == "pvp" and "trackerBG" or contexts[view.roster.kind]
-    return addon.settings[key]
+    return db[key]
 end
 
 local function hidePanel()
@@ -504,7 +513,7 @@ local function create()
 
     driver = CreateFrame("Frame")
     driver:SetScript("OnEvent", function(_, event, ...)
-        if event == "BAG_UPDATE_DELAYED" then return refresh() end
+        if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_UPDATE_RESTING" then return refresh() end
         if event ~= "PLAYER_REGEN_DISABLED" and event ~= "PLAYER_REGEN_ENABLED" then
             return castEvent(event, ...)
         end
@@ -538,6 +547,7 @@ function UI.ApplyTrackerSettings()
         driver:RegisterEvent("PLAYER_REGEN_DISABLED")
         driver:RegisterEvent("PLAYER_REGEN_ENABLED")
         driver:RegisterEvent("BAG_UPDATE_DELAYED")
+        driver:RegisterEvent("PLAYER_UPDATE_RESTING")
         driver:RegisterEvent("UI_ERROR_MESSAGE")
         driver:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
         driver:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", "player")

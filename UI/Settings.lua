@@ -5,6 +5,7 @@ local page
 local defaults = {
     trackerEnabled = false, trackerSolo = true, trackerParty = true,
     trackerRaid = true, trackerBG = true,
+    trackerHideResting = false, trackerHideTaxi = false, trackerHideDead = false,
     trackerUp = false, trackerClassColors = true, trackerSettings = true,
     trackerFury = false, preferNormal = false, hideMinimap = false,
 }
@@ -117,8 +118,10 @@ function UI.InitSettings()
     page.checks, page.sliders = {}, {}
     UI.Label(page, "GameFontNormalLarge", "TOPLEFT", 12, -12, "Buff tracker")
     check("trackerEnabled", "Enable buff tracker", 8, 36)
-    UI.Label(page, "GameFontHighlightSmall", "TOPLEFT", 35, -65,
-        "Click reminders to cast before a pull. The tracker hides in combat.")
+    UI.Label(page, "GameFontHighlightSmall", "TOPLEFT", 214, -44, "The tracker always hides in combat.")
+    check("trackerHideResting", "Hide in rest areas", 8, 63)
+    check("trackerHideTaxi", "Hide on flight paths", 214, 63)
+    check("trackerHideDead", "Hide when dead or a ghost", 420, 63)
 
     section("Show tracker in", 92)
     check("trackerSolo", "Solo", 8, 115)

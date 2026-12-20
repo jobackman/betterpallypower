@@ -214,6 +214,58 @@ test("settings and tracker hover controls respect visibility and anchor", functi
     command("tracker off")
 end)
 
+test("rest areas can hide live reminders without disabling the tracker", function()
+    local original, resting = IsResting, true
+    IsResting = function() return resting end
+    command("tracker on")
+    local restore = missingFury()
+    local tracker = BetterPallyPowerTracker
+    local box = BetterPallyPowerSettings.checks.trackerHideResting
+    assert(tracker:IsShown() and not box:GetChecked())
+    box:Click()
+    assert(not tracker:IsShown() and BetterPallyPowerDB.trackerEnabled)
+    resting = false
+    A_Admin.FireEvent("PLAYER_UPDATE_RESTING")
+    assert(tracker:IsShown())
+    resting = true
+    A_Admin.FireEvent("PLAYER_UPDATE_RESTING")
+    assert(not tracker:IsShown())
+    box:Click()
+    assert(tracker:IsShown())
+    IsResting = original
+    restore()
+    command("tracker off")
+end)
+
+test("flight and death filters work independently and resume after landing or revival", function()
+    local taxi, dead = UnitOnTaxi, UnitIsDeadOrGhost
+    local flying, ghost = true, false
+    UnitOnTaxi = function(unit) return unit == "player" and flying end
+    UnitIsDeadOrGhost = function(unit) return unit == "player" and ghost end
+    command("tracker on")
+    local restore = missingFury()
+    local boxes, tracker = BetterPallyPowerSettings.checks, BetterPallyPowerTracker
+    assert(tracker:IsShown())
+    boxes.trackerHideTaxi:Click()
+    assert(not tracker:IsShown())
+    flying = false
+    A_Admin.FireEvent("BAG_UPDATE_DELAYED")
+    assert(tracker:IsShown())
+    boxes.trackerHideTaxi:Click()
+    boxes.trackerHideDead:Click()
+    assert(tracker:IsShown())
+    ghost = true
+    A_Admin.FireEvent("BAG_UPDATE_DELAYED")
+    assert(not tracker:IsShown())
+    ghost = false
+    A_Admin.FireEvent("BAG_UPDATE_DELAYED")
+    assert(tracker:IsShown())
+    boxes.trackerHideDead:Click()
+    UnitOnTaxi, UnitIsDeadOrGhost = taxi, dead
+    restore()
+    command("tracker off")
+end)
+
 test("battlegrounds have independent visibility regardless of roster type", function()
     local boxes = BetterPallyPowerSettings.checks
     local instance, partySize = IsInInstance, GetNumSubgroupMembers
